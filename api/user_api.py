@@ -191,3 +191,73 @@ def delete_user(user_id: str) -> dict[str, Any]:
 
     db.users.delete_one({"_id": user_id})
     return {"success": True, "message": "User deleted successfully"}
+
+class CashoutRequest(BaseModel):
+    amount: float
+    user_id: str
+    aba_account_name: str = ""
+    aba_account_number: str = ""
+    note: str = ""
+
+
+def normalized_role_name(role_name: str | None) -> str:
+    return " ".join(str(role_name or "").strip().lower().replace("_", " ").replace("-", " ").split())
+
+@router.post("/driver/cashout")
+def driver_cashout(payload: CashoutRequest) -> dict[str, Any]:
+    db = get_db()
+    user = db.users.find_one({"_id": payload.user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if normalized_role_name(user.get("role_name")) not in {"delivery staff", "delivery", "driver"}:
+        raise HTTPException(status_code=403, detail="Only delivery staff can request cash-out")
+    
+    amount = round(float(payload.amount or 0), 2)
+    wallet_balance = round(float(user.get("wallet_balance") or 0), 2)
+    if amount <= 0 or amount > wallet_balance:
+        raise HTTPException(status_code=400, detail="Invalid cash-out amount")
+    aba_account_name = str(payload.aba_account_name or "").strip()[:100]
+    aba_account_number = str(payload.aba_account_number or "").strip()[:60]
+    note = str(payload.note or "").strip()[:240]
+        
+    now = now_iso()
+    
+    # Deduct wallet
+    db.users.update_one(
+        {"_id": payload.user_id},
+        {"$inc": {"wallet_balance": -amount}, "$set": {"updated_at": now}}
+    )
+    
+    # Create request
+    db.payout_requests.insert_one({
+        "_id": generate_object_id(),
+        "driver_id": payload.user_id,
+        "driver_name": user.get("name", ""),
+        "driver_email": user.get("email", ""),
+        "amount": amount,
+        "aba_account_name": aba_account_name,
+        "aba_account_number": aba_account_number,
+        "note": note,
+        "status": "Pending",
+        "created_at": now,
+        "updated_at": now
+    })
+    
+    # Add transaction
+    db.wallet_transactions.insert_one({
+        "_id": generate_object_id(),
+        "user_id": payload.user_id,
+        "type": "driver_cashout_request",
+        "transaction_type": "cashout",
+        "amount": -amount,
+        "points": 0,
+        "description": f"Cash-out request for ${amount:.2f}",
+        "status": "Pending",
+        "created_at": now
+    })
+    
+    return {
+        "success": True,
+        "message": f"Cash-out request for ${amount:.2f} submitted!",
+        "wallet_balance": round(wallet_balance - amount, 2),
+    }

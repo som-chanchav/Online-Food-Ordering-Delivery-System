@@ -11,6 +11,8 @@ const state = {
     notifications: [],
     bestSelling: [],
     summary: null,
+    driverWallet: null,
+    driverWalletTransactions: [],
     cart: JSON.parse(localStorage.getItem("of_cart") || "[]"),
     favorites: JSON.parse(localStorage.getItem("of_favorites") || "[]").map(String),
 };
@@ -1406,6 +1408,7 @@ function renderDeliveryFocusGrid(available, assigned, completed) {
     const restaurant = state.restaurants[0] || {};
     const pickupName = restaurant.name || "ភោជនីយដ្ឋាន";
     const pickupAddress = restaurant.address || "យកម្ហូបនៅហាង";
+    const earningSummary = driverCompletedEarningSummary(completed);
     node.innerHTML = `
         <article id="deliveryAssignedOrdersPanel" class="delivery-focus-card">
             <span><i class="fas fa-bolt" aria-hidden="true"></i> Order អាចយកបាន</span>
@@ -1440,7 +1443,7 @@ function renderDeliveryFocusGrid(available, assigned, completed) {
         </article>
         <article id="deliveryEarningsSummaryPanel" class="delivery-focus-card">
             <span><i class="fas fa-wallet" aria-hidden="true"></i> ចំណូល</span>
-            <strong>${money(completed.length * 1.25)}</strong>
+            <strong>${money(driverWalletBalance())}</strong>
             <p>គណនាពី Order ដែលបានដឹកជូនរួច។</p>
         </article>
     `;
@@ -1514,6 +1517,101 @@ function deliveryAssignedOrders() {
 
 function deliveryCompletedOrders() {
     return state.orders.filter((order) => String(order.order_type || "").toLowerCase() === "delivery" && isDelivered(order) && deliveryIsMine(order));
+}
+
+function driverWalletBalance() {
+    const walletBalance = Number(state.driverWallet?.balance);
+    if (Number.isFinite(walletBalance)) return Math.max(walletBalance, 0);
+    return Math.max(Number(state.user?.wallet_balance || 0), 0);
+}
+
+function driverCompletedEarningSummary(completed = deliveryCompletedOrders()) {
+    return completed.reduce((summary, order) => {
+        const deliveryFee = Math.max(Number(order.delivery_fee || 0), 0);
+        const tipAmount = Math.max(Number(order.tip_amount || 0), 0);
+        summary.deliveryFee += deliveryFee;
+        summary.tips += tipAmount;
+        summary.total += deliveryFee + tipAmount;
+        return summary;
+    }, { deliveryFee: 0, tips: 0, total: 0 });
+}
+
+function driverWalletHistoryHtml(limit = 6) {
+    const transactions = (state.driverWalletTransactions || []).slice(0, limit);
+    if (!transactions.length) return `<div class="role-empty">No wallet history yet.</div>`;
+    return table(["Date", "Type", "Amount"], transactions.map((item) => {
+        const amount = Number(item.amount || 0);
+        const points = Number(item.points || 0);
+        const value = points ? `${points > 0 ? "+" : ""}${points} pts` : `${amount >= 0 ? "+" : ""}${money(amount)}`;
+        return `
+            <tr>
+                <td>${formatDate(item.created_at)}</td>
+                <td><strong>${escapeHtml(item.description || item.type || item.transaction_type || "Wallet")}</strong></td>
+                <td>${escapeHtml(value)}</td>
+            </tr>
+        `;
+    }));
+}
+
+function driverCashoutFormHtml() {
+    const balance = driverWalletBalance();
+    const disabled = balance <= 0 ? "disabled" : "";
+    return `
+        <form class="driver-cashout-form" data-driver-cashout>
+            <div class="driver-cashout-head">
+                <strong><i class="fas fa-money-bill-transfer" aria-hidden="true"></i> Request ABA Cash-out</strong>
+                <span>Available ${money(balance)}</span>
+            </div>
+            <div class="driver-cashout-grid">
+                <label>
+                    Amount
+                    <input name="amount" type="number" min="0.01" max="${balance.toFixed(2)}" step="0.01" placeholder="0.00" ${disabled} required>
+                </label>
+                <label>
+                    ABA name
+                    <input name="aba_account_name" type="text" maxlength="100" placeholder="Account name" ${disabled}>
+                </label>
+                <label>
+                    ABA number
+                    <input name="aba_account_number" type="text" maxlength="60" placeholder="Account number" ${disabled}>
+                </label>
+                <label>
+                    Note
+                    <input name="note" type="text" maxlength="240" placeholder="Optional" ${disabled}>
+                </label>
+            </div>
+            <button class="role-status-btn" type="submit" ${disabled}>
+                <i class="fas fa-paper-plane" aria-hidden="true"></i> Submit cash-out
+            </button>
+        </form>
+    `;
+}
+
+function driverEarningsOverviewHtml(completed = deliveryCompletedOrders()) {
+    const summary = driverCompletedEarningSummary(completed);
+    return `
+        <div class="driver-wallet-grid">
+            <article>
+                <span>Available Wallet</span>
+                <strong>${money(driverWalletBalance())}</strong>
+            </article>
+            <article>
+                <span>Delivery Fees</span>
+                <strong>${money(summary.deliveryFee)}</strong>
+            </article>
+            <article>
+                <span>Tips</span>
+                <strong>${money(summary.tips)}</strong>
+            </article>
+            <article>
+                <span>Completed Earnings</span>
+                <strong>${money(summary.total)}</strong>
+            </article>
+        </div>
+        ${driverCashoutFormHtml()}
+        <h3 class="driver-wallet-title">Wallet history</h3>
+        ${driverWalletHistoryHtml()}
+    `;
 }
 
 function deliveryRestaurant() {
@@ -1673,7 +1771,7 @@ function renderDeliveryDetailPage(pageKey = deliveryPageKey()) {
     const assigned = deliveryAssignedOrders();
     const completed = deliveryCompletedOrders();
     const restaurant = deliveryRestaurant();
-    const earnings = completed.length * 1.25;
+    const earningSummary = driverCompletedEarningSummary(completed);
     clearStats();
     clearActions();
 
@@ -1683,7 +1781,7 @@ function renderDeliveryDetailPage(pageKey = deliveryPageKey()) {
         `<tr><td>ដឹករួច</td><td>${numberLabel(completed.length)}</td></tr>`,
     ]);
     const earningsTable = table(["ដឹករួច", "តម្លៃក្នុងមួយ Order", "ចំណូល"], [
-        `<tr><td>${numberLabel(completed.length)} Order</td><td>${money(1.25)}</td><td><strong>${money(earnings)}</strong></td></tr>`,
+        `<tr><td>${numberLabel(completed.length)} Order</td><td>Fee ${money(earningSummary.deliveryFee)}<br>Tip ${money(earningSummary.tips)}</td><td><strong>${money(earningSummary.total)}</strong><br><span>Wallet ${money(driverWalletBalance())}</span></td></tr>`,
     ]);
 
     if (pageKey === "pickup") {
@@ -1726,7 +1824,7 @@ function renderDeliveryDetailPage(pageKey = deliveryPageKey()) {
             title,
             table(["លេខ Order", "អតិថិជន", "ទីតាំង User", "រូប", "ថ្ងៃបញ្ចប់"], deliveryCompletedRows(completed)),
             "ចំណូល",
-            earningsTable,
+            driverEarningsOverviewHtml(completed),
             "សង្ខេប",
             summaryTable
         );
@@ -2146,6 +2244,89 @@ async function loadData() {
     state.notifications = notifications.notifications || [];
     state.bestSelling = bestSelling.best_selling || [];
     state.summary = summary.summary || { total_customers: 0 };
+    if (roleDashboardType() === "Delivery" && roleNotificationUserId()) {
+        try {
+            const walletData = await api(`/users/${encodeURIComponent(roleNotificationUserId())}/wallet`);
+            state.driverWallet = walletData.wallet || null;
+            state.driverWalletTransactions = walletData.transactions || [];
+            if (state.user && state.driverWallet) {
+                state.user.wallet_balance = Number(state.driverWallet.balance || 0);
+                localStorage.setItem("of_user", JSON.stringify(state.user));
+            }
+        } catch (error) {
+            state.driverWallet = null;
+            state.driverWalletTransactions = [];
+        }
+    }
+}
+
+window.requestDriverPayout = async function() {
+    if (!state.user) return;
+    const amountStr = prompt("Enter cash-out amount ($):");
+    if (!amountStr) return;
+    const amount = parseFloat(amountStr);
+    if (isNaN(amount) || amount <= 0) {
+        roleToast("Invalid amount.");
+        return;
+    }
+    try {
+        const response = await api("/users/driver/cashout", {
+            method: "POST",
+            body: JSON.stringify({
+                user_id: roleNotificationUserId(),
+                amount: amount
+            })
+        });
+        roleToast(response.message);
+        state.user.wallet_balance = Number(response.wallet_balance ?? (state.user.wallet_balance || 0) - amount);
+        localStorage.setItem("of_user", JSON.stringify(state.user));
+        await loadData();
+        renderDashboard(); // Re-render to update wallet balance in UI
+    } catch (error) {
+        roleToast(error.message);
+    }
+};
+
+async function submitDriverCashout(form) {
+    if (!state.user) return;
+    const payload = {
+        user_id: roleNotificationUserId(),
+        amount: Number(form.amount?.value || 0),
+        aba_account_name: String(form.aba_account_name?.value || "").trim(),
+        aba_account_number: String(form.aba_account_number?.value || "").trim(),
+        note: String(form.note?.value || "").trim(),
+    };
+    if (!payload.user_id || !Number.isFinite(payload.amount) || payload.amount <= 0) {
+        roleToast("Invalid cash-out amount.");
+        return;
+    }
+    const button = form.querySelector("button[type='submit']");
+    const originalText = button?.textContent || "Submit cash-out";
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Submitting...";
+    }
+    try {
+        const response = await api("/users/driver/cashout", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+        roleToast(response.message || "Cash-out request submitted.");
+        form.reset();
+        if (state.user) {
+            state.user.wallet_balance = Number(response.wallet_balance ?? state.user.wallet_balance ?? 0);
+            localStorage.setItem("of_user", JSON.stringify(state.user));
+        }
+        await loadData();
+        renderDashboard();
+    } catch (error) {
+        roleToast(error.message);
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    }
 }
 
 function wireEvents() {
@@ -2203,6 +2384,12 @@ function wireEvents() {
         if (failureForm) {
             event.preventDefault();
             markDeliveryFailed(failureForm);
+            return;
+        }
+        const cashoutForm = event.target.closest(".driver-cashout-form");
+        if (cashoutForm) {
+            event.preventDefault();
+            submitDriverCashout(cashoutForm);
             return;
         }
         const form = event.target.closest(".delivery-photo-form");

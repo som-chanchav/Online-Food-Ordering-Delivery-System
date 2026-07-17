@@ -34,6 +34,7 @@ GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI")
 PASSWORD_RESET_EXPIRE_MINUTES = int(os.getenv("PASSWORD_RESET_EXPIRE_MINUTES", "60"))
 AUTH_OTP_EXPIRE_MINUTES = int(os.getenv("AUTH_OTP_EXPIRE_MINUTES", "10"))
 AUTH_OTP_MAX_ATTEMPTS = int(os.getenv("AUTH_OTP_MAX_ATTEMPTS", "5"))
+REFERRAL_BONUS_POINTS = 10
 
 
 def _token_hash(token: str) -> str:
@@ -61,6 +62,63 @@ def _public_user(user: dict[str, Any]) -> dict[str, Any]:
     if safe:
         safe.pop("password", None)
     return safe or {}
+
+
+def _normalize_referral_code(value: str | None) -> str:
+    return "".join(ch for ch in str(value or "").strip().upper() if ch.isalnum())[:16]
+
+
+def _generate_referral_code(db: Any) -> str:
+    for _ in range(10):
+        code = secrets.token_hex(4).upper()
+        if not db.users.find_one({"referral_code": code}):
+            return code
+    return secrets.token_hex(6).upper()
+
+
+def _ensure_referral_code(db: Any, user: dict[str, Any]) -> dict[str, Any]:
+    if user.get("referral_code"):
+        return user
+    code = _generate_referral_code(db)
+    db.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"referral_code": code, "updated_at": now_iso()}},
+    )
+    updated = dict(user)
+    updated["referral_code"] = code
+    return updated
+
+
+def _wallet_points_transaction(
+    db: Any,
+    user_id: str,
+    points: int,
+    description: str,
+    *,
+    related_user_id: str = "",
+) -> None:
+    db.wallet_transactions.insert_one({
+        "_id": generate_object_id(),
+        "user_id": user_id,
+        "type": "referral_points",
+        "amount": 0,
+        "points": points,
+        "description": description,
+        "related_user_id": related_user_id,
+        "created_at": now_iso(),
+    })
+
+
+def _notify_referral_points(db: Any, user_id: str, title: str, message: str) -> None:
+    db.notifications.insert_one({
+        "_id": generate_object_id(),
+        "user_id": user_id,
+        "type": "referral_points",
+        "title": title,
+        "message": message,
+        "is_read": 0,
+        "created_at": now_iso(),
+    })
 
 
 def _otp_response(
@@ -221,7 +279,7 @@ async def register(payload: RegisterRequest, request: Request) -> dict[str, Any]
         "password": hash_password(payload.password),
         "phone": (payload.phone or "").strip(),
         "role_name": (payload.role_name or "Customer").strip() or "Customer",
-        "referred_by_code": (payload.referred_by_code or "").strip().upper(),
+        "referred_by_code": _normalize_referral_code(payload.referred_by_code),
     }
     _store_auth_otp(request, "register", email, otp, payload=pending_user)
     await _send_otp_or_raise(email, otp, "register", pending_user["name"])
@@ -245,8 +303,6 @@ def verify_register(payload: RegisterVerifyRequest, request: Request) -> dict[st
         raise HTTPException(status_code=400, detail="Email already registered")
 
     now = now_iso()
-    import uuid
-    referral_code = str(uuid.uuid4()).split("-")[0].upper()
     user_id = generate_object_id()
     user_doc = {
         "_id": user_id,
@@ -256,38 +312,56 @@ def verify_register(payload: RegisterVerifyRequest, request: Request) -> dict[st
         "phone": pending_user.get("phone", ""),
         "role_name": pending_user.get("role_name") or "Customer",
         "status": "Active",
-        "referral_code": referral_code,
+        "referral_code": _generate_referral_code(db),
         "loyalty_points": 0,
+        "loyalty_lifetime_points": 0,
         "email_verified_at": now,
         "created_at": now,
     }
 
-    referred_by_code = pending_user.get("referred_by_code")
+    referred_by_code = _normalize_referral_code(pending_user.get("referred_by_code"))
     if referred_by_code:
         referrer = db.users.find_one({"referral_code": referred_by_code})
-        if referrer:
-            user_doc["loyalty_points"] = 10
-            db.users.update_one({"_id": referrer["_id"]}, {"$inc": {"loyalty_points": 10}})
-            
-            db.notifications.insert_one({
-                "_id": generate_object_id(),
-                "user_id": referrer["_id"],
-                "type": "referral_points",
-                "title": "Referral Bonus!",
-                "message": f"A new user joined using your referral code. You earned 10 points!",
-                "is_read": 0,
-                "created_at": now
-            })
-            
-            db.notifications.insert_one({
-                "_id": generate_object_id(),
-                "user_id": user_doc["_id"],
-                "type": "referral_points",
-                "title": "Welcome Bonus!",
-                "message": f"You earned 10 points for using a referral code!",
-                "is_read": 0,
-                "created_at": now
-            })
+        if referrer and str(referrer.get("email", "")).lower() != email:
+            user_doc["loyalty_points"] = REFERRAL_BONUS_POINTS
+            user_doc["loyalty_lifetime_points"] = REFERRAL_BONUS_POINTS
+            referrer_id = str(referrer["_id"])
+            db.users.update_one(
+                {"_id": referrer_id},
+                {
+                    "$inc": {
+                        "loyalty_points": REFERRAL_BONUS_POINTS,
+                        "loyalty_lifetime_points": REFERRAL_BONUS_POINTS,
+                    },
+                    "$set": {"updated_at": now},
+                },
+            )
+            _wallet_points_transaction(
+                db,
+                referrer_id,
+                REFERRAL_BONUS_POINTS,
+                "Referral bonus from a new customer registration",
+                related_user_id=user_doc["_id"],
+            )
+            _wallet_points_transaction(
+                db,
+                user_doc["_id"],
+                REFERRAL_BONUS_POINTS,
+                "Welcome referral bonus",
+                related_user_id=referrer_id,
+            )
+            _notify_referral_points(
+                db,
+                referrer_id,
+                "Referral Bonus!",
+                f"A new user joined using your referral code. You earned {REFERRAL_BONUS_POINTS} points!",
+            )
+            _notify_referral_points(
+                db,
+                user_doc["_id"],
+                "Welcome Bonus!",
+                f"You earned {REFERRAL_BONUS_POINTS} points for using a referral code!",
+            )
 
     db.users.insert_one(user_doc)
     safe = serialize_doc(user_doc)
@@ -378,6 +452,7 @@ async def google_callback(request: Request, code: str | None = None):
             user_doc = {
                 "_id": generate_object_id(), "name": id_info.get("name", ""), "email": id_info["email"],
                 "avatar_url": id_info.get("picture", ""), "role_name": "Customer", "status": "Active",
+                "referral_code": _generate_referral_code(db), "loyalty_points": 0, "loyalty_lifetime_points": 0,
                 "created_at": now_iso(),
             }
             db.users.insert_one(user_doc)
@@ -385,6 +460,7 @@ async def google_callback(request: Request, code: str | None = None):
 
         record_login_history(request, id_info["email"], user, True, "google_login")
         user = db.users.find_one({"_id": user["_id"]}) or user
+        user = _ensure_referral_code(db, user)
         safe_user = _public_user(user)
         user_param = urlencode({"user": str(safe_user).replace("'", '"')})
         return RedirectResponse(url=f"/login?{user_param}")
@@ -413,6 +489,7 @@ def login(payload: LoginRequest, request: Request) -> dict[str, Any]:
 
     record_login_history(request, email, user, True, "password_login")
     user = db.users.find_one({"_id": user["_id"]}) or user
+    user = _ensure_referral_code(db, user)
     return {"success": True, "user": _public_user(user)}
 
 

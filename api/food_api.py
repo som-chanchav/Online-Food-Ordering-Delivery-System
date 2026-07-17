@@ -151,6 +151,7 @@ def list_foods(
     category_id: Optional[str] = None,
     search: str = "",
     include_inactive: bool = False,
+    user_id: Optional[str] = None,
 ) -> dict[str, Any]:
     db = get_db()
     query: dict[str, Any] = {}
@@ -169,6 +170,30 @@ def list_foods(
         category = db.categories.find_one({"_id": row.get("category_id")}) if row.get("category_id") else None
         row["category_name"] = category["name"] if category else ""
         _food_with_default_options(row)
+
+    if user_id:
+        past_orders = list(
+            db.orders.find({"user_id": user_id, "status": {"$in": ["Completed", "Delivered"]}})
+            .sort("created_at", DESCENDING)
+            .limit(20)
+        )
+        order_ids = [str(order.get("_id", "")) for order in past_orders if order.get("_id")]
+        ordered_food_ids: dict[str, int] = {}
+        if order_ids:
+            for item in db.order_items.find({"order_id": {"$in": order_ids}}):
+                fid = str(item.get("food_id") or "")
+                if fid:
+                    ordered_food_ids[fid] = ordered_food_ids.get(fid, 0) + int(item.get("qty") or 1)
+
+        if ordered_food_ids:
+            for row in rows:
+                row["repeat_order_count"] = ordered_food_ids.get(str(row.get("_id")), 0)
+
+            def sort_key(row: dict[str, Any]) -> tuple[int, str]:
+                return (int(row.get("repeat_order_count") or 0), str(row.get("created_at") or ""))
+
+            rows.sort(key=sort_key, reverse=True)
+
     return {"success": True, "foods": serialize_docs(rows)}
 
 

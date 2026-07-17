@@ -169,6 +169,7 @@ async function register(event) {
     const name = String(form.get("name") || "").trim();
     const email = String(form.get("email") || "").trim().toLowerCase();
     const phone = String(form.get("phone") || "").trim();
+    const referredByCode = String(form.get("referred_by_code") || "").trim().toUpperCase();
     const password = String(form.get("password") || "");
     if (!name || !email || !password) {
         toast("Please fill in name, email, and password.");
@@ -187,6 +188,7 @@ async function register(event) {
                 phone,
                 password,
                 role_name: "Customer",
+                referred_by_code: referredByCode,
             }),
         });
         state.pendingRegisterEmail = data.email || email;

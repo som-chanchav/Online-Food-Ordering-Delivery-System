@@ -1301,9 +1301,11 @@ function renderHomeBanners() {
 }
 
 async function loadMenu() {
+    const currentUserId = state.user?.id || state.user?._id || state.user?.user_id || "";
+    const foodEndpoint = currentUserId ? `/foods?user_id=${encodeURIComponent(currentUserId)}` : "/foods";
     const [categories, foods, banners] = await Promise.all([
         api("/categories"),
-        api("/foods"),
+        api(foodEndpoint),
         api("/banners/public").catch(() => ({ banners: [] })),
     ]);
     state.categories = categories.categories || [];
@@ -1329,9 +1331,6 @@ function renderCategoryFilters() {
     const node = document.querySelector(".category-list");
     if (!node) return;
     const categories = state.categories || [];
-    if (state.selectedCategory === "all" && categories.length) {
-        state.selectedCategory = String(categories[0].id);
-    }
     node.innerHTML = `
         <button class="category-btn ${state.selectedCategory === "all" ? "active" : ""}" data-category="all">
             ទាំងអស់ផលិតផល
@@ -1522,14 +1521,16 @@ function foodCardTemplate(food) {
     const inStock = Number(food.stock || 0) > 0;
     const speed = deliverySpeedLabel(food);
     const deliveryTime = food.delivery_time || "5-20 min";
+    const repeatCount = Number(food.repeat_order_count || 0);
     return `
-        <article class="product-card ${favorite ? "favorite-food" : ""} ${!inStock ? "out-of-stock" : ""}"
+        <article class="product-card ${favorite ? "favorite-food" : ""} ${repeatCount > 0 ? "repeat-food" : ""} ${!inStock ? "out-of-stock" : ""}"
             data-detail="${escapeHtml(food.id)}" tabindex="0" role="link"
             aria-label="មើលព័ត៌មានលម្អិត ${escapeHtml(food.name)}">
             <div class="product-image">
                 <img src="${escapeHtml(image)}" alt="${escapeHtml(food.name)}" loading="lazy"
                     onerror="this.src='${escapeHtml(fallback)}'">
                 ${hasDiscount ? `<span class="discount-badge">-${discount}%</span>` : ""}
+                ${repeatCount > 0 ? `<span class="repeat-badge"><i class="fas fa-rotate-left"></i> ធ្លាប់ទិញ</span>` : ""}
                 <span class="category-label">${escapeHtml(category)}</span>
             </div>
             <div class="product-info">

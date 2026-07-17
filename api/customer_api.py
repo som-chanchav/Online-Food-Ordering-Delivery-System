@@ -44,6 +44,24 @@ def serialize_user(user: dict[str, Any]) -> dict[str, Any]:
     return safe_user
 
 
+def ensure_referral_code(db: Any, user: dict[str, Any]) -> dict[str, Any]:
+    if user.get("referral_code"):
+        return user
+    for _ in range(10):
+        code = uuid.uuid4().hex[:8].upper()
+        if not db.users.find_one({"referral_code": code}):
+            break
+    else:
+        code = uuid.uuid4().hex[:12].upper()
+    db.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"referral_code": code, "updated_at": now_iso()}},
+    )
+    updated = dict(user)
+    updated["referral_code"] = code
+    return updated
+
+
 def wallet_summary(db: Any, user_id: str) -> dict[str, Any]:
     user = db.users.find_one({"_id": user_id})
     if not user:
@@ -86,6 +104,7 @@ def get_user(user_id: str) -> dict[str, Any]:
     user = db.users.find_one({"_id": user_id})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    user = ensure_referral_code(db, user)
     return {"success": True, "user": serialize_user(user)}
 
 

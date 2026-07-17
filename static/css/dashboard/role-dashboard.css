@@ -979,6 +979,88 @@ li {
     background: #15803d;
 }
 
+.driver-wallet-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.driver-wallet-grid article,
+.driver-cashout-form {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 14px;
+}
+
+.driver-wallet-grid span,
+.driver-cashout-head span {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.driver-wallet-grid strong {
+    display: block;
+    margin-top: 5px;
+    color: #172335;
+    font-size: 20px;
+}
+
+.driver-cashout-form {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 16px;
+    background: #fff8f8;
+}
+
+.driver-cashout-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.driver-cashout-head strong,
+.driver-wallet-title {
+    margin: 0;
+    color: #172335;
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.driver-cashout-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.driver-cashout-grid label {
+    display: grid;
+    gap: 5px;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.driver-cashout-grid input {
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid #d9e1ea;
+    border-radius: 8px;
+    padding: 0 10px;
+    color: #172335;
+    background: #fff;
+    font: inherit;
+}
+
+.driver-cashout-form .role-status-btn {
+    width: fit-content;
+    min-height: 40px;
+    padding: 0 14px;
+}
+
 .delivery-claim-note {
     display: block;
     margin-top: 6px;
@@ -1351,6 +1433,11 @@ li {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .driver-wallet-grid,
+    .driver-cashout-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .buyer-chart-summary {
         grid-template-columns: 1fr;
     }
@@ -1377,8 +1464,15 @@ li {
     .role-nav,
     .role-stat-grid,
     .delivery-focus-grid,
-    .role-action-grid {
+    .role-action-grid,
+    .driver-wallet-grid,
+    .driver-cashout-grid {
         grid-template-columns: 1fr;
+    }
+
+    .driver-cashout-head {
+        align-items: flex-start;
+        flex-direction: column;
     }
 }
 
