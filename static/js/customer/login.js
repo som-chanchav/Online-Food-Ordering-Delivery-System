@@ -426,6 +426,13 @@ function wireEvents() {
         document.querySelector("#resetOtpEmailText").textContent = "your Gmail";
     }
 
+    const refCode = params.get('ref');
+    if (refCode) {
+        showView('registerView');
+        const refInput = document.querySelector('#registerReferredBy');
+        if (refInput) refInput.value = refCode;
+    }
+
     // Wire up form submissions
     document.querySelector('#loginForm')?.addEventListener('submit', login);
     document.querySelector('#registerForm')?.addEventListener('submit', register);

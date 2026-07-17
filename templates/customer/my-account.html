@@ -364,6 +364,18 @@
                 </section>
                 <section>
                     <div class="section-head" style="border-bottom: 2px solid #e9151f; padding-bottom: 10px; margin-bottom: 15px;">
+                        <h2 style="color: #1e293b;"><i class="fas fa-gift"></i> Referral Program</h2>
+                    </div>
+                    <div class="form-card" style="background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                        <p style="margin-bottom: 15px; color: #475569;">Share this link with your friends. Both of you will earn 10 points when they register!</p>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="referralLink" readonly style="flex-grow: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; background-color: #f8fafc; color: #64748b;">
+                            <button type="button" onclick="copyReferralLink()" class="btn btn-outline" style="border-color: #e9151f; color: #e9151f; border-radius: 6px; padding: 10px 15px; background: transparent; cursor: pointer; border-style: solid; border-width: 1px;"><i class="fas fa-copy"></i> Copy</button>
+                        </div>
+                    </div>
+                </section>
+                <section>
+                    <div class="section-head" style="border-bottom: 2px solid #e9151f; padding-bottom: 10px; margin-bottom: 15px;">
                         <h2 style="color: #1e293b;"><i class="fas fa-key"></i> ផ្លាស់ប្ដូរពាក្យសម្ងាត់</h2>
                     </div>
                     <form id="passwordForm" class="form-card" style="background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
@@ -572,6 +584,13 @@
             document.getElementById('profilePhone').value = state.user.phone || '';
             const avatarUrl = state.user.avatar_url || state.user.avatar || "";
             setAvatarPreview(avatarUrl ? withCache(avatarUrl) : "");
+            
+            // Populate referral code
+            const referralLinkInput = document.getElementById('referralLink');
+            if (referralLinkInput && state.user.referral_code) {
+                referralLinkInput.value = `${window.location.origin}/login?ref=${state.user.referral_code}`;
+            }
+
             await loadWalletPanel();
 
             try {
@@ -584,6 +603,22 @@
                 document.querySelector("#orderList").innerHTML = `<div class="empty">Could not load order history.</div>`;
             }
         }
+
+        // Referral Link Copy
+        window.copyReferralLink = function() {
+            const input = document.getElementById('referralLink');
+            if (input && input.value) {
+                navigator.clipboard.writeText(input.value)
+                    .then(() => toast("Referral link copied to clipboard!"))
+                    .catch(() => {
+                        input.select();
+                        document.execCommand('copy');
+                        toast("Referral link copied to clipboard!");
+                    });
+            } else {
+                toast("No referral link available.");
+            }
+        };
 
         async function updateUserProfile(event) {
             event.preventDefault();

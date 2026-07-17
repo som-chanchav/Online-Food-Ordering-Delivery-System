@@ -682,7 +682,10 @@ def award_loyalty_points(db: Any, user_id: str | None, order_id: str) -> int:
 
 def payout_driver_tip(db: Any, order: dict[str, Any], order_id: str) -> float:
     tip_amount = round(float(order.get("tip_amount") or 0), 2)
-    if tip_amount <= 0 or order.get("tip_paid_at"):
+    delivery_fee = round(float(order.get("delivery_fee") or 0), 2)
+    total_earnings = tip_amount + delivery_fee
+    
+    if total_earnings <= 0 or order.get("tip_paid_at"):
         return 0.0
 
     driver_id = order_driver_id(order)
@@ -727,8 +730,9 @@ def payout_driver_tip(db: Any, order: dict[str, Any], order_id: str) -> float:
             {"_id": driver_id},
             {
                 "$inc": {
-                    "wallet_balance": tip_amount,
+                    "wallet_balance": total_earnings,
                     "driver_tip_total": tip_amount,
+                    "driver_delivery_total": delivery_fee,
                 },
                 "$set": {"updated_at": now},
             },
@@ -738,41 +742,52 @@ def payout_driver_tip(db: Any, order: dict[str, Any], order_id: str) -> float:
             {"_id": driver_id},
             {
                 "$inc": {
-                    "wallet_balance": tip_amount,
+                    "wallet_balance": total_earnings,
                     "tips_earned": tip_amount,
                 },
                 "$set": {"updated_at": now},
             },
         )
 
-    wallet_transaction(
-        db,
-        driver_id,
-        tip_amount,
-        "driver_tip",
-        f"Driver tip from order {order.get('order_code', order_id)}",
-        order_id,
-    )
+    if tip_amount > 0:
+        wallet_transaction(
+            db,
+            driver_id,
+            tip_amount,
+            "driver_tip",
+            f"Driver tip from order {order.get('order_code', order_id)}",
+            order_id,
+        )
+    if delivery_fee > 0:
+        wallet_transaction(
+            db,
+            driver_id,
+            delivery_fee,
+            "driver_delivery_fee",
+            f"Delivery fee from order {order.get('order_code', order_id)}",
+            order_id,
+        )
+        
     write_order_audit(
         db,
         order_id,
-        "driver_tip_paid",
+        "driver_paid",
         actor_role="System",
         actor_id=driver_id,
         actor_name=order.get("driver_name") or driver_email or "Driver",
-        message=f"Paid ${tip_amount:.2f} tip to driver.",
-        details={"driver_id": driver_id, "tip_amount": tip_amount},
+        message=f"Paid ${total_earnings:.2f} to driver (Tip: ${tip_amount:.2f}, Fee: ${delivery_fee:.2f}).",
+        details={"driver_id": driver_id, "tip_amount": tip_amount, "delivery_fee": delivery_fee, "total": total_earnings},
     )
     db.notifications.insert_one({
         "_id": generate_object_id(),
         "user_id": driver_id,
         "order_id": order_id,
-        "title": "Driver Tip Received",
-        "message": f"You received ${tip_amount:.2f} tip from order {order.get('order_code', order_id)}.",
+        "title": "Delivery Earnings Received",
+        "message": f"You received ${total_earnings:.2f} for completing order {order.get('order_code', order_id)}.",
         "is_read": 0,
         "created_at": now,
     })
-    return tip_amount
+    return total_earnings
 
 
 def order_points_were_awarded(db: Any, order: dict[str, Any], order_id: str) -> bool:

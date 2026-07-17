@@ -221,6 +221,7 @@ async def register(payload: RegisterRequest, request: Request) -> dict[str, Any]
         "password": hash_password(payload.password),
         "phone": (payload.phone or "").strip(),
         "role_name": (payload.role_name or "Customer").strip() or "Customer",
+        "referred_by_code": (payload.referred_by_code or "").strip().upper(),
     }
     _store_auth_otp(request, "register", email, otp, payload=pending_user)
     await _send_otp_or_raise(email, otp, "register", pending_user["name"])
@@ -244,17 +245,50 @@ def verify_register(payload: RegisterVerifyRequest, request: Request) -> dict[st
         raise HTTPException(status_code=400, detail="Email already registered")
 
     now = now_iso()
+    import uuid
+    referral_code = str(uuid.uuid4()).split("-")[0].upper()
+    user_id = generate_object_id()
     user_doc = {
-        "_id": generate_object_id(),
+        "_id": user_id,
         "name": pending_user.get("name", ""),
         "email": email,
         "password": pending_user.get("password", ""),
         "phone": pending_user.get("phone", ""),
         "role_name": pending_user.get("role_name") or "Customer",
         "status": "Active",
+        "referral_code": referral_code,
+        "loyalty_points": 0,
         "email_verified_at": now,
         "created_at": now,
     }
+
+    referred_by_code = pending_user.get("referred_by_code")
+    if referred_by_code:
+        referrer = db.users.find_one({"referral_code": referred_by_code})
+        if referrer:
+            user_doc["loyalty_points"] = 10
+            db.users.update_one({"_id": referrer["_id"]}, {"$inc": {"loyalty_points": 10}})
+            
+            db.notifications.insert_one({
+                "_id": generate_object_id(),
+                "user_id": referrer["_id"],
+                "type": "referral_points",
+                "title": "Referral Bonus!",
+                "message": f"A new user joined using your referral code. You earned 10 points!",
+                "is_read": 0,
+                "created_at": now
+            })
+            
+            db.notifications.insert_one({
+                "_id": generate_object_id(),
+                "user_id": user_doc["_id"],
+                "type": "referral_points",
+                "title": "Welcome Bonus!",
+                "message": f"You earned 10 points for using a referral code!",
+                "is_read": 0,
+                "created_at": now
+            })
+
     db.users.insert_one(user_doc)
     safe = serialize_doc(user_doc)
     if safe:

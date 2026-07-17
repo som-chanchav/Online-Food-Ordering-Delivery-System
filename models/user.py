@@ -14,6 +14,7 @@ class RegisterRequest(BaseModel):
     password: str
     phone: str | None = ""
     role_name: str | None = "Customer"
+    referred_by_code: str | None = None
 
 
 class RegisterVerifyRequest(BaseModel):
