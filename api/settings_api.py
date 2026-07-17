@@ -69,7 +69,8 @@ def clean_settings(raw: dict[str, Any] | None = None) -> dict[str, Any]:
 
 
 def get_app_settings(db: Any | None = None) -> dict[str, Any]:
-    db = db or get_db()
+    if db is None:
+        db = get_db()
     stored = db.settings.find_one({"_id": SETTINGS_ID}) or {}
     return clean_settings(stored)
 

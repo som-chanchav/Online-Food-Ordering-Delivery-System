@@ -30,6 +30,99 @@
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
             gap: 1.5rem;
+            align-items: stretch;
+        }
+
+        @media (min-width: 920px) {
+            .account-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .wallet-card,
+            .account-orders-panel {
+                grid-column: 1 / -1;
+            }
+
+            .account-profile-panel {
+                grid-column: 1;
+                grid-row: 2;
+            }
+
+            .referral-panel {
+                grid-column: 1 / -1;
+                grid-row: 3;
+            }
+
+            .password-panel {
+                grid-column: 2;
+                grid-row: 2;
+            }
+
+            .password-panel .form-card {
+                display: block;
+            }
+
+            .password-panel .form-group {
+                margin-top: 15px !important;
+            }
+
+            .password-panel .form-group:first-child {
+                margin-top: 0 !important;
+            }
+
+            .password-panel button[type="submit"] {
+                width: 100% !important;
+                min-width: 0;
+            }
+        }
+
+        .account-profile-panel,
+        .referral-panel,
+        .password-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .account-profile-panel .form-card,
+        .referral-panel .form-card,
+        .password-panel .form-card {
+            flex: 1;
+        }
+
+        .referral-card {
+            border: 1px solid #fecdd3;
+            background: linear-gradient(180deg, #ffffff 0%, #fff7f7 100%) !important;
+        }
+
+        .referral-card p {
+            margin: 0 0 15px;
+            color: #475569;
+            font-weight: 800;
+            line-height: 1.55;
+        }
+
+        .referral-copy-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px;
+        }
+
+        .referral-copy-row input {
+            min-width: 0;
+        }
+
+        @media (max-width: 640px) {
+            .account-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .referral-copy-row {
+                grid-template-columns: 1fr;
+            }
+
+            .referral-copy-row button {
+                width: 100%;
+            }
         }
 
         .avatar-upload {
@@ -338,7 +431,7 @@
                     <div id="walletPolicyAlert" class="wallet-policy-alert" hidden></div>
                 </section>
 
-                <section>
+                <section class="account-profile-panel">
                     <div class="section-head" style="border-bottom: 2px solid #e9151f; padding-bottom: 10px; margin-bottom: 15px;">
                         <h2 style="color: #1e293b;"><i class="fas fa-user-edit"></i> កែប្រែព័ត៌មានផ្ទាល់ខ្លួន</h2>
                     </div>
@@ -362,19 +455,19 @@
                         <button type="submit" class="btn btn-primary" style="margin-top: 20px; width: 100%; background-color: #e9151f; border-color: #e9151f; padding: 12px; font-weight: bold; border-radius: 6px; color: white; border-style: solid; border-width: 1px; cursor: pointer;">រក្សាទុក</button>
                     </form>
                 </section>
-                <section>
+                <section class="referral-panel">
                     <div class="section-head" style="border-bottom: 2px solid #e9151f; padding-bottom: 10px; margin-bottom: 15px;">
-                        <h2 style="color: #1e293b;"><i class="fas fa-gift"></i> Referral Program</h2>
+                        <h2 style="color: #1e293b;"><i class="fas fa-gift"></i> កម្មវិធីណែនាំមិត្តភក្ដិ</h2>
                     </div>
-                    <div class="form-card" style="background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
-                        <p style="margin-bottom: 15px; color: #475569;">Share this link with your friends. Both of you will earn 10 points when they register!</p>
-                        <div style="display: flex; gap: 10px;">
+                    <div class="form-card referral-card" style="background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                        <p>ចែករំលែកតំណនេះទៅមិត្តភក្ដិ។ ពេលមិត្តភក្ដិចុះឈ្មោះដោយប្រើកូដរបស់អ្នក អ្នកទាំងពីរនឹងទទួលបាន 10 ពិន្ទុ។</p>
+                        <div class="referral-copy-row">
                             <input type="text" id="referralLink" readonly style="flex-grow: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; background-color: #f8fafc; color: #64748b;">
-                            <button type="button" onclick="copyReferralLink()" class="btn btn-outline" style="border-color: #e9151f; color: #e9151f; border-radius: 6px; padding: 10px 15px; background: transparent; cursor: pointer; border-style: solid; border-width: 1px;"><i class="fas fa-copy"></i> Copy</button>
+                            <button type="button" onclick="copyReferralLink()" class="btn btn-outline" style="border-color: #e9151f; color: #e9151f; border-radius: 6px; padding: 10px 15px; background: transparent; cursor: pointer; border-style: solid; border-width: 1px;"><i class="fas fa-copy"></i> ចម្លង</button>
                         </div>
                     </div>
                 </section>
-                <section>
+                <section class="password-panel">
                     <div class="section-head" style="border-bottom: 2px solid #e9151f; padding-bottom: 10px; margin-bottom: 15px;">
                         <h2 style="color: #1e293b;"><i class="fas fa-key"></i> ផ្លាស់ប្ដូរពាក្យសម្ងាត់</h2>
                     </div>
@@ -397,7 +490,7 @@
                     </form>
                 </section>
 
-                <section style="grid-column: 1 / -1;">
+                <section class="account-orders-panel" style="grid-column: 1 / -1;">
                     <div class="section-head" style="border-bottom: 2px solid #e9151f; padding-bottom: 10px; margin-bottom: 15px;">
                         <h2 style="color: #1e293b;"><i class="fas fa-history"></i> ប្រវត្តិការបញ្ជាទិញ</h2>
                     </div>
@@ -609,14 +702,14 @@
             const input = document.getElementById('referralLink');
             if (input && input.value) {
                 navigator.clipboard.writeText(input.value)
-                    .then(() => toast("Referral link copied to clipboard!"))
+                    .then(() => toast("បានចម្លងតំណណែនាំមិត្តភក្ដិរួចហើយ!"))
                     .catch(() => {
                         input.select();
                         document.execCommand('copy');
-                        toast("Referral link copied to clipboard!");
+                        toast("បានចម្លងតំណណែនាំមិត្តភក្ដិរួចហើយ!");
                     });
             } else {
-                toast("No referral link available.");
+                toast("មិនទាន់មានតំណណែនាំមិត្តភក្ដិទេ។");
             }
         };
 

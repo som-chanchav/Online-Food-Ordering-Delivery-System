@@ -422,7 +422,8 @@ def khqr_amount(amount: float, currency: str) -> str:
 def calculate_delivery_fee(order_type: str, item_count: int, db: Any | None = None) -> float:
     if str(order_type or "").strip().lower() != "delivery" or item_count <= 0:
         return 0.0
-    db = db or get_db()
+    if db is None:
+        db = get_db()
     free_item_count = app_setting_int(db, "free_delivery_item_count", FREE_DELIVERY_ITEM_COUNT)
     if free_item_count and item_count >= free_item_count:
         return 0.0
