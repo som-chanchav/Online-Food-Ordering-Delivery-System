@@ -1,0 +1,245 @@
+﻿<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ផ្តល់មតិយោបល់លើការបញ្ជាទិញ</title>
+    <link rel="stylesheet" href="/static/css/customer/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=banners-1">
+    <style>
+        body {
+            background-color: #f5f6f8;
+        }
+        .review-page {
+            max-width: 800px;
+            margin: 34px auto 44px;
+            padding: 20px;
+        }
+        .review-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .review-header h1 {
+            color: #171717;
+            font-weight: 900;
+        }
+        .review-header p {
+            color: #4b5563;
+            font-size: 1.1rem;
+        }
+        .review-item {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 20px;
+            padding: 20px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background: #fff;
+            box-shadow: 0 10px 28px rgba(28, 35, 45, 0.09);
+        }
+        .review-item img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .review-item-info { flex-grow: 1; }
+        .review-item-info h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        .review-form { margin-top: 15px; }
+        .rating-stars { display: flex; gap: 5px; font-size: 24px; color: #ccc; cursor: pointer; }
+        .rating-stars .fa-star.selected { color: #ffc107; }
+        .review-form textarea { width: 100%; padding: 10px; border: 1px solid #d9e0e4; border-radius: 7px; margin-top: 10px; min-height: 80px; }
+        .review-form textarea:focus {
+            border-color: #e9151f;
+            box-shadow: 0 0 0 3px rgba(233, 21, 31, 0.12);
+            outline: none;
+        }
+        .review-upload {
+            margin-top: 10px;
+        }
+        .review-upload-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid #d9e0e4;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .review-upload-label:hover {
+            background-color: #f8f9fa;
+        }
+        .review-upload input[type="file"] {
+            display: none;
+        }
+        .review-form .submit-review-btn {
+            border-radius: 7px;
+            background: #e9151f !important;
+            color: #fff !important;
+            font-weight: 900;
+        }
+        .review-form .submit-review-btn:hover { background: #bd0f18 !important; }
+        .review-form .submit-review-btn:disabled { background-color: #ccc; cursor: not-allowed; }
+        .review-thanks { text-align: center; padding: 40px; background-color: #f8f9fa; border-radius: 8px; }
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 2px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 30px;
+            transition: visibility 0.5s, opacity 0.5s linear;
+            opacity: 0;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="promo-bar">
+        <span><i class="fas fa-truck"></i> ដឹកជញ្ជូនឥតគិតថ្លៃ ចាប់ពី 3 មុខឡើងទៅ</span>
+        <span>ស្វាគមន៍មកកាន់ storfoode <i class="fas fa-chevron-down"></i></span>
+        <span>ភាសា: ខ្មែរ | USD $ <i class="fas fa-chevron-down"></i></span>
+    </div>
+
+    <header class="store-header">
+        <div class="header-left">
+            <a class="store-logo" href="/" aria-label="storfoode home">
+                <i class="fas fa-shopping-cart"></i>
+                <span>
+                    <strong>storfoode</strong>
+                    <small>ទំនិញល្អ តម្លៃសមរម្យ</small>
+                </span>
+            </a>
+        </div>
+
+        <div class="header-right">
+            <a href="/checkout.html" class="cart-btn">
+                <i class="fas fa-shopping-cart"></i>
+                <strong>កន្ត្រក</strong>
+                <span class="cart-count" id="cartCount">0</span>
+            </a>
+            <a href="/" class="promo-back-btn"><i class="fas fa-house"></i> ទំព័រដើម</a>
+        </div>
+    </header>
+
+    <nav class="nav-bar">
+        <a href="/" class="nav-item"><i class="fas fa-home"></i> ដើម</a>
+        <a href="/checkout.html" class="nav-item"><i class="fas fa-cart-shopping"></i> Checkout</a>
+        <a href="/contact.html" class="nav-item"><i class="fas fa-phone"></i> ទាក់ទងយើងខ្ញុំ</a>
+        <span class="nav-spacer"></span>
+        <span class="hot-deal"><i class="fas fa-star"></i> REVIEW</span>
+    </nav>
+
+    <div id="toast"></div>
+    <div class="review-page">
+        <div class="review-header">
+            <h1>ផ្តល់មតិយោបល់លើការបញ្ជាទិញ</h1>
+            <p>សូមអរគុណសម្រាប់ការចំណាយពេលវាយតម្លៃផលិតផលរបស់យើង។</p>
+        </div>
+
+        <div id="reviewItemsContainer">
+            <!-- Review items will be loaded here by JavaScript -->
+            <p>កំពុងទាញយកព័ត៌មានការបញ្ជាទិញ...</p>
+        </div>
+        
+        <div id="generalReviewsContainer" style="display: none; margin-top: 30px; padding: 20px; background: #fff; border-radius: 8px; border: 1px solid #e5e7eb; box-shadow: 0 10px 28px rgba(28, 35, 45, 0.09);">
+            <h2 style="margin-top: 0; color: #171717; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px; margin-bottom: 20px;">ការវាយតម្លៃទូទៅលើសេវាកម្ម</h2>
+            
+            <form id="generalReviewsForm">
+                <!-- Restaurant Rating -->
+                <div style="margin-bottom: 25px;">
+                    <h3 style="font-size: 1.2rem; margin-bottom: 10px;"><i class="fas fa-store" style="color: #e9151f;"></i> ការវាយតម្លៃភោជនីយដ្ឋាន</h3>
+                    <div class="rating-stars" data-rating="0" id="restaurantStars">
+                        <i class="fa-regular fa-star" data-value="1"></i>
+                        <i class="fa-regular fa-star" data-value="2"></i>
+                        <i class="fa-regular fa-star" data-value="3"></i>
+                        <i class="fa-regular fa-star" data-value="4"></i>
+                        <i class="fa-regular fa-star" data-value="5"></i>
+                    </div>
+                    <textarea name="restaurant_comment" placeholder="តើម្ហូប និងសេវាកម្មភោជនីយដ្ឋានយ៉ាងម៉េចដែរ?" style="width: 100%; padding: 10px; border: 1px solid #d9e0e4; border-radius: 7px; margin-top: 10px; min-height: 60px;"></textarea>
+                    <div class="review-upload">
+                        <label class="review-upload-label"><i class="fas fa-camera"></i><span>បន្ថែមរូបភាព</span>
+                            <input type="file" name="restaurant_image" accept="image/png, image/jpeg, image/webp">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Delivery Rating -->
+                <div style="margin-bottom: 25px;">
+                    <h3 style="font-size: 1.2rem; margin-bottom: 10px;"><i class="fas fa-motorcycle" style="color: #e9151f;"></i> ការវាយតម្លៃអ្នកដឹកជញ្ជូន</h3>
+                    <div class="rating-stars" data-rating="0" id="deliveryStars">
+                        <i class="fa-regular fa-star" data-value="1"></i>
+                        <i class="fa-regular fa-star" data-value="2"></i>
+                        <i class="fa-regular fa-star" data-value="3"></i>
+                        <i class="fa-regular fa-star" data-value="4"></i>
+                        <i class="fa-regular fa-star" data-value="5"></i>
+                    </div>
+                    <textarea name="delivery_comment" placeholder="តើការដឹកជញ្ជូនលឿន និងរួសរាយដែរឬទេ?" style="width: 100%; padding: 10px; border: 1px solid #d9e0e4; border-radius: 7px; margin-top: 10px; min-height: 60px;"></textarea>
+                    <div class="review-upload">
+                        <label class="review-upload-label"><i class="fas fa-camera"></i><span>បន្ថែមរូបភាព</span>
+                            <input type="file" name="delivery_image" accept="image/png, image/jpeg, image/webp">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- General Feedback -->
+                <div style="margin-bottom: 25px;">
+                    <h3 style="font-size: 1.2rem; margin-bottom: 10px;"><i class="fas fa-comment-dots" style="color: #e9151f;"></i> មតិយោបល់ទូទៅ (Feedback)</h3>
+                    <textarea name="feedback_comment" placeholder="តើអ្នកមានមតិយោបល់អ្វីខ្លះ ដើម្បីឲ្យយើងខ្ញុំកែលម្អ?" style="width: 100%; padding: 10px; border: 1px solid #d9e0e4; border-radius: 7px; min-height: 80px;"></textarea>
+                </div>
+
+                <!-- Complaint -->
+                <div style="margin-bottom: 25px;">
+                    <h3 style="font-size: 1.2rem; margin-bottom: 10px; color: #d32f2f;"><i class="fas fa-exclamation-triangle"></i> បណ្ដឹង / បញ្ហា (Complaint)</h3>
+                    <textarea name="complaint_comment" placeholder="ប្រសិនបើមានបញ្ហា ឬការមិនពេញចិត្តណាមួយ សូមប្រាប់យើងខ្ញុំនៅទីនេះ..." style="width: 100%; padding: 10px; border: 1px solid #d9e0e4; border-radius: 7px; min-height: 80px; border-color: #fca5a5;"></textarea>
+                    <div class="review-upload">
+                        <label class="review-upload-label"><i class="fas fa-camera"></i><span>បន្ថែមរូបភាពភស្តុតាង</span>
+                            <input type="file" name="complaint_image" accept="image/png, image/jpeg, image/webp">
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitGeneralBtn" style="width: 100%; padding: 15px; border-radius: 7px; background: #e9151f; color: #fff; font-weight: 900; font-size: 1.1rem; cursor: pointer; border: none;">បញ្ជូនមតិយោបល់ទាំងអស់</button>
+            </form>
+        </div>
+
+        <div id="reviewThanks" hidden>
+             <div class="review-thanks">
+                <h2>សូមអរគុណ!</h2>
+                <p>យើងខ្ញុំបានទទួលមតិយោបល់របស់លោកអ្នកហើយ។</p>
+                <a href="/" class="button" style="display:inline-block; margin-top:20px; padding:10px 20px; background:#e9151f; color:#fff; border-radius:7px; text-decoration:none;">ត្រឡប់ទៅទំព័រដើម</a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="store-footer">
+        <div class="footer-guarantees">
+            <div class="guarantee-item"><i class="fas fa-shield-alt"></i><div><strong>ការធានាអតិថិជន ១០០%</strong><small>ផលិតផលដើម ១០០%</small></div></div>
+            <div class="guarantee-item"><i class="fas fa-dollar-sign"></i><strong>តម្លៃសមរម្យ</strong></div>
+            <div class="guarantee-item"><i class="fas fa-headphones"></i><strong>ការគាំទ្រ ២៤/៧</strong></div>
+            <div class="guarantee-item"><i class="fas fa-truck-fast"></i><strong>ដឹកជញ្ជូនឥតគិតថ្លៃ 3 មុខឡើងទៅ</strong></div>
+            <div class="guarantee-item"><i class="fas fa-lock"></i><strong>SSL 256-bit</strong></div>
+        </div>
+    </footer>
+
+    <script src="/static/js/customer/review-page.js?v=delivered-review-1"></script>
+</body>
+</html>
+

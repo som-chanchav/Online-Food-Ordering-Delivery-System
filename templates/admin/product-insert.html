@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Insert Product - Dashboard</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=settings-audit-1">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dashboard-body premium-page-body">
+    <div class="dashboard-shell sidebar-open">
+        <aside class="dashboard-sidebar">
+            <div class="brand"><span class="brand-mark">SF</span><div><strong>Dashboard</strong><small>Food Ordering</small></div></div>
+            <nav class="nav-tabs dashboard-tabs">
+                <a class="nav-tab" href="/dashboard">Dashboard</a>
+                <a class="nav-tab" href="/dashboard/pos">POS Counter</a>
+                <a class="nav-tab" href="/dashboard/orders">Orders</a>
+                <a class="nav-tab" href="/dashboard/kitchen">Kitchen & Delivery</a>
+                <a class="nav-tab active" href="/dashboard/foods">Products</a>
+                <a class="nav-tab" href="/dashboard/coupons">Coupons</a>
+                <a class="nav-tab" href="/dashboard/reviews">Reviews</a>
+                <a class="nav-tab" href="/dashboard/notifications">Notifications</a>
+                <a class="nav-tab" href="/dashboard/expenses">Expenses</a>
+                <a class="nav-tab" href="/dashboard/reports">Reports</a>
+                <a class="nav-tab" href="/dashboard/objectives">Objectives</a>
+            </nav>
+            <a class="sidebar-link" href="/">មើលគេហទំព័រ</a>
+        </aside>
+        <main class="dashboard-main">
+            <div class="premium-dashboard product-insert-premium" data-product-page="insert">
+        <header class="premium-header">
+            <div>
+                <div class="premium-breadcrumb"><a href="/dashboard/foods">Products</a><span>&rsaquo;</span><strong>Insert Product</strong></div>
+                <h1>Insert Product</h1>
+                <p>Create a new menu item for customer ordering and POS sales.</p>
+            </div>
+            <a href="/dashboard/foods" class="back-link">
+                <i data-lucide="arrow-left"></i>
+                <span>Back to products</span>
+            </a>
+        </header>
+
+        <div class="premium-main-layout">
+            <div class="form-column">
+                <div class="premium-card">
+                    <div class="premium-card-header">
+                        <span class="premium-card-icon"><i data-lucide="package-plus"></i></span>
+                        <div>
+                            <h2>Product Information</h2>
+                            <p>Add the basic information about your product.</p>
+                        </div>
+                    </div>
+                    <form id="productInsertForm" class="premium-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="category_id">Category</label>
+                                <select id="category_id" name="category_id" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="name">Product Name</label>
+                                <input id="name" name="name" required placeholder="e.g., Fresh Orange Juice">
+                            </div>
+                            <div class="form-group">
+                                <label for="price">Discount Price ($)</label>
+                                <input id="price" name="price" required type="number" min="0" step="0.01" placeholder="0.00">
+                            </div>
+                            <div class="form-group">
+                                <label for="original_price">Original Price ($)</label>
+                                <input id="original_price" name="original_price" type="number" min="0" step="0.01" placeholder="Optional">
+                            </div>
+                            <div class="form-group">
+                                <label for="discount_percent">Discount (%)</label>
+                                <input id="discount_percent" name="discount_percent" type="number" min="0" max="90" step="1" placeholder="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="stock">Stock Quantity</label>
+                                <input id="stock" name="stock" required type="number" min="0" step="1" placeholder="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="delivery_time">Delivery Time</label>
+                                <input id="delivery_time" name="delivery_time" placeholder="5-20 min" value="5-20 min">
+                            </div>
+                            <div class="form-group">
+                                <label for="status">Status</label>
+                                <select id="status" name="status"><option>Active</option><option>Inactive</option></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="description">Description</label>
+                            <textarea id="description" name="description" rows="4" placeholder="Short description for product cards."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="detail">Detail</label>
+                            <textarea id="detail" name="detail" rows="5" placeholder="Ingredients, preparation notes, or product detail."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="variations_json">Food Variations JSON</label>
+                            <textarea id="variations_json" name="variations_json" rows="4" placeholder='[{"name":"កម្រិតទឹកកក","choices":["0%","50%","100%"],"default":"50%"}]'></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="addons_json">Add-ons JSON</label>
+                            <textarea id="addons_json" name="addons_json" rows="4" placeholder='[{"name":"ថែមគុជ","price":0.50}]'></textarea>
+                        </div>
+                        <input type="hidden" name="image_url">
+                    </form>
+                </div>
+            </div>
+
+            <div class="sidebar-column">
+                <div class="premium-card">
+                    <div class="premium-card-header">
+                        <span class="premium-card-icon"><i data-lucide="image-up"></i></span>
+                        <div>
+                            <h2>Product Image</h2>
+                            <p>Upload the product photo.</p>
+                        </div>
+                    </div>
+                    <div class="image-upload-area">
+                        <img id="imagePreview" src="" alt="Product image preview">
+                        <div class="upload-placeholder">
+                            <i data-lucide="cloud-upload"></i>
+                            <span>Choose product image</span>
+                            <small>PNG, JPG, WEBP</small>
+                        </div>
+                        <input type="file" name="image_file" accept="image/*" class="image-file-input" form="productInsertForm">
+                    </div>
+                    <div class="image-actions">
+                        <button type="button" class="btn-secondary" data-trigger-insert-image><i data-lucide="paperclip"></i> Change Image</button>
+                        <button type="button" class="btn-danger-outline" data-clear-insert-image><i data-lucide="trash-2"></i> Remove Image</button>
+                    </div>
+                </div>
+
+                <div class="premium-card">
+                    <div class="premium-card-header">
+                        <span class="premium-card-icon"><i data-lucide="clipboard-list"></i></span>
+                        <div>
+                            <h2>Product Summary</h2>
+                            <p>Current draft values.</p>
+                        </div>
+                    </div>
+                    <ul class="summary-list" id="insertProductSummary">
+                        <li><span>Category</span><strong id="insertSummaryCategory">-</strong></li>
+                        <li><span>Status</span><strong id="insertSummaryStatus">Active</strong></li>
+                        <li><span>Stock</span><strong id="insertSummaryStock">0 items</strong></li>
+                        <li><span>Discount</span><strong id="insertSummaryDiscount">0%</strong></li>
+                        <li><span>Delivery Time</span><strong id="insertSummaryDelivery">5-20 min</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <footer class="premium-footer">
+            <button type="reset" form="productInsertForm" class="btn-secondary">Clear</button>
+            <div class="footer-actions-right">
+                <a class="btn-secondary product-link-btn" href="/dashboard/foods">Cancel</a>
+                <button type="submit" form="productInsertForm" class="btn-primary"><i data-lucide="save"></i> Insert Product</button>
+            </div>
+        </footer>
+            </div>
+        </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/product-pages.js?v=settings-audit-1"></script>
+    <script>
+        if (window.lucide) lucide.createIcons();
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Online Food Ordering + POS Dashboard</title>
+    <link rel="stylesheet" href="/static/css/customer/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/customer/dashboard.css">
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-shell sidebar-open">
+        <aside id="dashboardSidebar" class="dashboard-sidebar">
+            <div class="brand">
+                <span class="brand-mark">SF</span>
+                <div>
+                    <strong>Dashboard</strong>
+                    <small>Food Ordering</small>
+                </div>
+            </div>
+            <nav class="nav-tabs dashboard-tabs" aria-label="Dashboard">
+                <button class="nav-tab active" data-section="overview">Dashboard</button>
+                <button class="nav-tab" data-section="pos">POS Counter</button>
+                <button class="nav-tab" data-section="orders">Orders</button>
+                <button class="nav-tab" data-section="kitchen">Kitchen & Delivery</button>
+                <button class="nav-tab" data-section="menu">Foods</button>
+                <button class="nav-tab" data-section="customers">Customers</button>
+                <button class="nav-tab" data-section="coupons">Coupons</button>
+                <button class="nav-tab" data-section="reviews">Reviews</button>
+                <button class="nav-tab" data-section="notifications">Notifications</button>
+                <button class="nav-tab" data-section="expenses">Expenses</button>
+                <button class="nav-tab" data-section="reports">Reports</button>
+                <button class="nav-tab" data-section="scope">Objectives</button>
+            </nav>
+            <a class="sidebar-link" href="/">Customer website</a>
+        </aside>
+        <button id="sidebarScrim" class="sidebar-scrim" type="button" aria-label="Hide sidebar"></button>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <button id="sidebarToggle" class="dashboard-menu-toggle" type="button" aria-expanded="true" aria-controls="dashboardSidebar">
+                    <span aria-hidden="true">â˜°</span>
+                    <strong>Dashboard</strong>
+                </button>
+                <button id="refreshDashboardBtn" class="ghost-btn" type="button">Refresh</button>
+            </header>
+
+            <section id="overviewSection" class="dashboard-section active">
+                <section class="overview-hero">
+                    <div>
+                        <span class="overview-kicker">Admin control center</span>
+                        <h1>Online Food Ordering + Delivery + POS System</h1>
+                        <p>Monitor online orders, counter sales, delivery flow, food menu, customers, and reports from one large operating dashboard.</p>
+                    </div>
+                    <div id="overviewHeroStats" class="overview-hero-stats"></div>
+                </section>
+
+                <div id="overviewCards" class="overview-card-grid"></div>
+
+                <section class="overview-panel system-modules-panel">
+                    <div class="overview-panel-head">
+                        <h2>System Modules</h2>
+                        <button class="ghost-btn" type="button" data-jump="reports">View reports</button>
+                    </div>
+                    <div id="systemModuleGrid" class="system-module-grid"></div>
+                </section>
+
+                <section class="overview-panel pipeline-panel">
+                    <div class="overview-panel-head">
+                        <h2>Order Operations</h2>
+                        <button class="ghost-btn" type="button" data-jump="orders">Manage orders</button>
+                    </div>
+                    <div id="orderPipeline" class="order-pipeline"></div>
+                </section>
+
+                <div class="overview-analytics-grid">
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2>ការលក់ 7 ថ្ងៃ</h2>
+                        </div>
+                        <div id="sevenDaySalesChart" class="sales-chart-panel"></div>
+                    </section>
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2>ប្រភពចរាចរណ៍</h2>
+                        </div>
+                        <div id="trafficSourceChart" class="traffic-source-panel"></div>
+                    </section>
+                </div>
+
+                <section class="overview-panel new-orders-panel">
+                    <div class="overview-panel-head">
+                        <h2>ការបញ្ជាទិញថ្មី</h2>
+                        <button class="ghost-btn" type="button" data-jump="orders">Open orders</button>
+                    </div>
+                    <div id="newOrdersTable" class="new-orders-table"></div>
+                </section>
+            </section>
+
+            <section id="scopeSection" class="dashboard-section">
+                <section class="scope-hero">
+                    <div>
+                        <span class="dashboard-kicker">System objectives</span>
+                        <h2>គោលបំណងប្រព័ន្ធ</h2>
+                        <p>រៀបចំ Online Food Ordering & Delivery System + POS System ជា modules ដើម្បីគាំទ្រការបញ្ជាទិញ អតិថិជន ម៉ឺនុយ ការដឹកជញ្ជូន ការទូទាត់ របាយការណ៍ និងការសម្រេចចិត្តរបស់អ្នកគ្រប់គ្រង។</p>
+                    </div>
+                    <div class="scope-score">
+                        <strong>20</strong>
+                        <span>Objectives mapped</span>
+                    </div>
+                </section>
+
+                <div class="scope-flow" aria-label="System workflow">
+                    <span>Customer</span>
+                    <span>Menu</span>
+                    <span>Cart</span>
+                    <span>Payment</span>
+                    <span>Kitchen</span>
+                    <span>Delivery</span>
+                    <span>Reports</span>
+                </div>
+
+                <div class="objective-grid">
+                    <article class="objective-card">
+                        <div class="objective-head">
+                            <span>01</span>
+                            <h3>Customer Ordering</h3>
+                        </div>
+                        <ul>
+                            <li>1. បញ្ជាទិញម្ហូបអាហារតាមអនឡាញបានងាយស្រួល។</li>
+                            <li>4. ស្វែងរកម្ហូប និងភោជនីយដ្ឋានបានរហ័ស។</li>
+                            <li>18. បង្កើនគុណភាពសេវាកម្ម និងបទពិសោធន៍អតិថិជន។</li>
+                        </ul>
+                    </article>
+
+                    <article class="objective-card">
+                        <div class="objective-head">
+                            <span>02</span>
+                            <h3>Customer & Security</h3>
+                        </div>
+                        <ul>
+                            <li>2. គ្រប់គ្រងព័ត៌មានអតិថិជនបានត្រឹមត្រូវ និងមានសុវត្ថិភាព។</li>
+                            <li>10. ផ្ញើការជូនដំណឹងអំពីស្ថានភាពការបញ្ជាទិញ។</li>
+                            <li>12. អនុញ្ញាតឱ្យវាយតម្លៃ និងផ្ដល់មតិយោបល់។</li>
+                        </ul>
+                    </article>
+
+                    <article class="objective-card">
+                        <div class="objective-head">
+                            <span>03</span>
+                            <h3>Restaurant & Menu</h3>
+                        </div>
+                        <ul>
+                            <li>3. គ្រប់គ្រងព័ត៌មានភោជនីយដ្ឋាន និងម៉ឺនុយម្ហូប។</li>
+                            <li>14. វិភាគមុខម្ហូបដែលលក់ដាច់ និងពេញនិយម។</li>
+                            <li>19. បង្កើនប្រសិទ្ធភាពក្នុងការគ្រប់គ្រងភោជនីយដ្ឋាន។</li>
+                        </ul>
+                    </article>
+
+                    <article class="objective-card">
+                        <div class="objective-head">
+                            <span>04</span>
+                            <h3>Cart, POS & Orders</h3>
+                        </div>
+                        <ul>
+                            <li>5. បង្កើត Shopping Cart មុនពេលបញ្ជាទិញ។</li>
+                            <li>6. គ្រប់គ្រង Order Management បានត្រឹមត្រូវ និងទាន់ពេល។</li>
+                            <li>16. កាត់បន្ថយកំហុសក្នុងការកត់ត្រា និងដំណើរការ។</li>
+                        </ul>
+                    </article>
+
+                    <article class="objective-card">
+                        <div class="objective-head">
+                            <span>05</span>
+                            <h3>Kitchen & Delivery</h3>
+                        </div>
+                        <ul>
+                            <li>7. តាមដានស្ថានភាពការបញ្ជាទិញរហូតដល់ការដឹកជញ្ជូន។</li>
+                            <li>8. គ្រប់គ្រងអ្នកដឹកជញ្ជូន និងការចាត់ចែងការដឹកជញ្ជូន។</li>
+                            <li>17. បង្កើនល្បឿនបញ្ជាទិញ និងដឹកជញ្ជូនម្ហូប។</li>
+                        </ul>
+                    </article>
+
+                    <article class="objective-card">
+                        <div class="objective-head">
+                            <span>06</span>
+                            <h3>Payment & Promotion</h3>
+                        </div>
+                        <ul>
+                            <li>9. គាំទ្រការទូទាត់អនឡាញ និង Cash on Delivery។</li>
+                            <li>11. គ្រប់គ្រង Discount និង Coupon ផ្សព្វផ្សាយ។</li>
+                        </ul>
+                    </article>
+
+                    <article class="objective-card">
+                        <div class="objective-head">
+                            <span>07</span>
+                            <h3>Finance & Reports</h3>
+                        </div>
+                        <ul>
+                            <li>13. បង្កើតរបាយការណ៍ការលក់ប្រចាំថ្ងៃ ខែ និងឆ្នាំ។</li>
+                            <li>15. តាមដានចំណូល និងចំណាយរបស់ភោជនីយដ្ឋាន។</li>
+                        </ul>
+                    </article>
+
+                    <article class="objective-card highlight-card">
+                        <div class="objective-head">
+                            <span>08</span>
+                            <h3>Dashboard Decision Support</h3>
+                        </div>
+                        <ul>
+                            <li>20. គាំទ្រការសម្រេចចិត្តរបស់អ្នកគ្រប់គ្រងតាម Dashboard និងរបាយការណ៍វិភាគទិន្នន័យ។</li>
+                        </ul>
+                        <div class="objective-actions">
+                            <button class="ghost-btn" type="button" data-jump="reports">Reports</button>
+                            <button class="status-btn" type="button" data-jump="orders">Orders</button>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section id="posSection" class="dashboard-section">
+                <div class="pos-layout">
+                    <section class="pos-menu-panel">
+                        <div class="section-head pos-toolbar">
+                            <div>
+                                <h2>POS Counter</h2>
+                                <p class="section-note">Fast cashier checkout for dine-in, pickup, and delivery orders.</p>
+                            </div>
+                            <input id="posFoodSearch" class="table-search" type="search" placeholder="Search menu">
+                        </div>
+                        <div id="posCategoryFilters" class="segmented pos-category-tabs" aria-label="POS categories"></div>
+                        <div id="posFoodGrid" class="pos-food-grid"></div>
+                    </section>
+
+                    <aside class="pos-ticket-panel">
+                        <div class="pos-ticket-header">
+                            <div>
+                                <h2>Current Sale</h2>
+                                <p id="posReceiptCode">New POS ticket</p>
+                            </div>
+                            <span id="posItemCount" class="badge">0 items</span>
+                        </div>
+                        <div id="posCartItems" class="pos-cart-list"></div>
+                        <form id="posCheckoutForm" class="pos-checkout-form">
+                            <div class="pos-form-grid">
+                                <label>
+                                    Customer
+                                    <input name="customer_name" required value="Walk-in Customer" placeholder="Customer name">
+                                </label>
+                                <label>
+                                    Phone
+                                    <input name="phone" required value="POS" placeholder="Phone">
+                                </label>
+                                <label>
+                                    Order type
+                                    <select name="order_type">
+                                        <option>Dine In</option>
+                                        <option>Pickup</option>
+                                        <option>Delivery</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    Payment
+                                    <select name="payment_method">
+                                        <option>Cash</option>
+                                        <option>QR</option>
+                                        <option>ABA</option>
+                                        <option>Bakong</option>
+                                    </select>
+                                </label>
+                                <label class="full-span">
+                                    Address or note
+                                    <textarea name="address" rows="2" placeholder="Table number, delivery address, or note"></textarea>
+                                </label>
+                            </div>
+                            <div class="pos-total-card">
+                                <div>
+                                    <span>Items</span>
+                                    <strong id="posTotalItems">0</strong>
+                                </div>
+                                <div>
+                                    <span>Total</span>
+                                    <strong id="posTotal">$0.00</strong>
+                                </div>
+                            </div>
+                            <div class="pos-actions">
+                                <button id="posClearBtn" class="ghost-btn" type="button">Clear</button>
+                                <button class="primary-action" type="submit">Complete sale</button>
+                            </div>
+                        </form>
+                    </aside>
+                </div>
+            </section>
+
+            <section id="menuSection" class="dashboard-section">
+                <div class="dashboard-grid wide-right">
+                    <section>
+                        <div class="section-head">
+                            <h2>Food Management</h2>
+                            <input id="dashboardFoodSearch" class="table-search" type="search" placeholder="Search food">
+                        </div>
+                        <div id="dashboardFoodTable" class="data-table"></div>
+                    </section>
+                    <aside class="admin-forms">
+                        <form id="dashboardCategoryForm" class="stack-form">
+                            <h3>Add Category</h3>
+                            <input name="name" required placeholder="Category name">
+                            <textarea name="description" rows="2" placeholder="Description"></textarea>
+                            <button type="submit">Save category</button>
+                        </form>
+                        <div id="dashboardCategoryTable" class="mini-table"></div>
+                        <form id="dashboardFoodForm" class="stack-form">
+                            <h3>Add Food</h3>
+                            <select name="category_id" required></select>
+                            <input name="name" required placeholder="Food name">
+                            <input name="price" required type="number" min="0" step="0.01" placeholder="Discount price">
+                            <input name="original_price" type="number" min="0" step="0.01" placeholder="Original price">
+                            <input name="discount_percent" type="number" min="0" max="90" step="1" placeholder="Discount percent">
+                            <input name="delivery_time" placeholder="Delivery time" value="5-20 min">
+                            <input name="stock" required type="number" min="0" step="1" placeholder="Stock">
+                            <input name="image" placeholder="Image URL">
+                            <textarea name="description" rows="3" placeholder="Description"></textarea>
+                            <textarea name="detail" rows="4" placeholder="Detail"></textarea>
+                            <button type="submit">Save food</button>
+                        </form>
+                    </aside>
+                </div>
+            </section>
+
+            <section id="ordersSection" class="dashboard-section">
+                <div class="section-head">
+                    <h2>Order Management</h2>
+                    <div class="inline-form">
+                        <select id="orderStatusFilter">
+                            <option value="">All status</option>
+                            <option>Pending</option>
+                            <option>Preparing</option>
+                            <option>Ready</option>
+                            <option>Delivering</option>
+                            <option>Completed</option>
+                            <option>Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="dashboardOrderTable" class="data-table"></div>
+            </section>
+
+            <section id="customersSection" class="dashboard-section">
+                <div class="section-head">
+                    <h2>Customers</h2>
+                    <span class="badge">From orders</span>
+                </div>
+                <div id="dashboardCustomerTable" class="data-table"></div>
+            </section>
+
+            <section id="kitchenSection" class="dashboard-section">
+                <div class="section-head">
+                    <h2>Kitchen & Delivery Board</h2>
+                    <button id="refreshKitchenBoardBtn" class="ghost-btn" type="button">Refresh board</button>
+                </div>
+                <div id="dashboardKitchenBoard" class="kanban"></div>
+            </section>
+
+            <section id="couponsSection" class="dashboard-section">
+                <div class="dashboard-grid wide-right">
+                    <section>
+                        <div class="section-head">
+                            <h2>Coupon Management</h2>
+                            <span class="badge">Discount & Promotion</span>
+                        </div>
+                        <div id="dashboardCouponTable" class="data-table"></div>
+                    </section>
+                    <aside class="admin-forms">
+                        <form id="dashboardCouponForm" class="stack-form">
+                            <h3>Add Coupon</h3>
+                            <input name="code" required placeholder="Coupon code (e.g. SAVE10)">
+                            <textarea name="description" rows="2" placeholder="Description"></textarea>
+                            <label class="form-label-inline">Discount type</label>
+                            <select name="discount_type" required>
+                                <option value="Percent">Percent (%)</option>
+                                <option value="Fixed">Fixed ($)</option>
+                            </select>
+                            <input name="discount_value" required type="number" min="0" step="0.01" placeholder="Discount value">
+                            <input name="min_order" type="number" min="0" step="0.01" placeholder="Minimum order ($)" value="0">
+                            <input name="max_discount" type="number" min="0" step="0.01" placeholder="Max discount (optional)">
+                            <input name="start_date" type="date" placeholder="Start date">
+                            <input name="end_date" type="date" placeholder="End date">
+                            <button type="submit">Save coupon</button>
+                        </form>
+                    </aside>
+                </div>
+            </section>
+
+            <section id="reviewsSection" class="dashboard-section">
+                <div class="section-head">
+                    <h2>Customer Reviews & Ratings</h2>
+                    <span class="badge">Food & service feedback</span>
+                </div>
+                <div id="dashboardReviewTable" class="data-table"></div>
+            </section>
+
+            <section id="notificationsSection" class="dashboard-section">
+                <div class="section-head">
+                    <h2>Notifications</h2>
+                    <span class="badge">Order status alerts</span>
+                </div>
+                <div id="dashboardNotificationTable" class="data-table"></div>
+            </section>
+
+            <section id="expensesSection" class="dashboard-section">
+                <div class="dashboard-grid wide-right">
+                    <section>
+                        <div class="section-head">
+                            <h2>Expense Tracking</h2>
+                            <span class="badge">Restaurant costs</span>
+                        </div>
+                        <div id="dashboardExpenseTable" class="data-table"></div>
+                    </section>
+                    <aside class="admin-forms">
+                        <form id="dashboardExpenseForm" class="stack-form">
+                            <h3>Add Expense</h3>
+                            <input name="title" required placeholder="Expense title">
+                            <input name="category" placeholder="Category (e.g. Inventory, Rent)" value="General">
+                            <input name="amount" required type="number" min="0" step="0.01" placeholder="Amount ($)">
+                            <textarea name="note" rows="2" placeholder="Note"></textarea>
+                            <button type="submit">Save expense</button>
+                        </form>
+                    </aside>
+                </div>
+            </section>
+
+            <section id="reportsSection" class="dashboard-section">
+                <div class="section-head">
+                    <h2>Sales Report</h2>
+                    <div class="report-period-tabs segmented">
+                        <button type="button" class="active" data-period="daily">Daily</button>
+                        <button type="button" data-period="monthly">Monthly</button>
+                        <button type="button" data-period="yearly">Yearly</button>
+                    </div>
+                </div>
+                <div id="salesReportTable" class="data-table"></div>
+
+                <div class="overview-analytics-grid" style="margin-top:18px;">
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2>Best Selling Foods</h2>
+                            <span class="badge">Top 10</span>
+                        </div>
+                        <div id="bestSellingTable" class="new-orders-table"></div>
+                    </section>
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2>Finance Summary</h2>
+                            <span class="badge">Revenue vs Expenses</span>
+                        </div>
+                        <div id="financeSummary" class="finance-summary-panel"></div>
+                    </section>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/customer/dashboard.js"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+</body>
+</html>
+
+

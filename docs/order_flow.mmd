@@ -1,0 +1,25 @@
+flowchart TD
+    A[Customer opens menu] --> B[Load categories and foods]
+    B --> C{Choose food}
+    C --> D[Add item to cart]
+    D --> E[Checkout form]
+    E --> F{Apply coupon?}
+    F -- Yes --> G[Validate active coupon]
+    F -- No --> H[Calculate subtotal]
+    G --> H
+    H --> I[Calculate discount and delivery fee]
+    I --> J{Payment method}
+    J -- Cash --> K[Create pending order]
+    J -- Bakong QR --> L[Create order with QR payment]
+    L --> M[Customer scans QR]
+    M --> N{Payment paid?}
+    N -- Yes --> O[Update payment status to Paid]
+    N -- No --> P[Keep payment Pending]
+    K --> Q[Notify customer]
+    O --> Q
+    P --> Q
+    Q --> R[Restaurant prepares order]
+    R --> S[Ready for delivery or pickup]
+    S --> T[Delivery staff uploads proof photo]
+    T --> U[Order Delivered or Completed]
+    U --> V[Customer can review food]

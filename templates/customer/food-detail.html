@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Food Detail - storfoode</title>
+    <link rel="stylesheet" href="/static/css/customer/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=fd-v19">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="customer-body detail-page-body">
+    <div class="promo-bar">
+        <span><i class="fas fa-truck"></i> ដឹកជញ្ជូនឥតគិតថ្លៃ ចាប់ពី 3 មុខឡើងទៅ</span>
+        <span>ស្វាគមន៍មកកាន់ storfoode <i class="fas fa-chevron-down"></i></span>
+        <span>ភាសា: ខ្មែរ | USD $ <i class="fas fa-chevron-down"></i></span>
+    </div>
+
+    <header class="store-header">
+        <div class="header-left">
+            <a class="store-logo" href="/" aria-label="storfoode home">
+                <i class="fas fa-shopping-cart"></i>
+                <span>
+                    <strong>storfoode</strong>
+                    <small>ទំនិញល្អ តម្លៃសមរម្យ</small>
+                </span>
+            </a>
+        </div>
+        <div class="header-center">
+            <div class="search-box">
+                <input type="search" placeholder="ស្វែងរកផលិតផល, ម៉ាក, ប្រភេទ...">
+                <button class="search-btn"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+        <div class="header-right">
+            <a href="/checkout.html" class="cart-btn">
+                <i class="fas fa-shopping-cart"></i>
+                <strong>កន្ត្រក</strong>
+                <span class="cart-count" id="cartCount">0</span>
+            </a>
+            <div class="user-menu" id="userActions">
+                <i class="fas fa-user-circle"></i>
+            </div>
+        </div>
+    </header>
+
+    <nav class="nav-bar">
+        <a href="/" class="nav-menu-btn"><i class="fas fa-bars"></i> ប្រភេទផលិតផល</a>
+        <a href="/" class="nav-item"><i class="fas fa-home"></i> ដើម</a>
+        <a href="/checkout.html" class="nav-item"><i class="fas fa-cart-shopping"></i> Checkout</a>
+        <a href="/contact.html" class="nav-item"><i class="fas fa-phone"></i> ទាក់ទងយើងខ្ញុំ</a>
+        <span class="nav-spacer"></span>
+        <span class="hot-deal"><i class="fas fa-circle-info"></i> Detail</span>
+    </nav>
+
+    <div class="customer-shell group3-customer-shell">
+        <main class="main store-main food-detail-main">
+
+            <!-- Breadcrumb -->
+            <div class="fd-breadcrumb">
+                <a href="/"><i class="fas fa-home"></i> ទំពរដើម</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="/">ម៉នុយអាហារ</a>
+                <i class="fas fa-chevron-right"></i>
+                <a href="/" id="fdBreadcrumbCategory">Burger House</a>
+                <i class="fas fa-chevron-right"></i>
+                <span id="fdBreadcrumbName">Classic Angus Beef Burger Meal</span>
+            </div>
+
+            <div id="detailStatus" class="empty">Loading food detail...</div>
+
+            <section id="foodDetailPage" class="fd-page" hidden>
+                <!-- Top Row: Image + Info + Price/Rating -->
+                <div class="fd-top-row">
+                    <!-- Left: Image Gallery -->
+                    <div class="fd-image-section">
+                        <div class="fd-main-image-wrap">
+                            <img id="detailPageImage" alt="">
+                            <!-- Badges -->
+                            <div class="fd-image-badges">
+                                <span class="fd-badge-best"><i class="fas fa-fire"></i> Best Seller</span>
+                                <span class="fd-badge-chef"><i class="fas fa-award"></i> Chef Recommended</span>
+                            </div>
+                            <!-- Heart button -->
+                            <button id="detailFavoriteBtn" class="fd-fav-btn" type="button" aria-label="Add favorite">
+                                <i class="far fa-heart"></i>
+                            </button>
+                            <!-- View & Cart counts -->
+                            <div class="fd-image-stats">
+                                <span class="fd-stat-views"><i class="fas fa-eye"></i> <span id="fdViewCount">12k</span></span>
+                                <span class="fd-stat-cart"><i class="fas fa-shopping-cart"></i> <span id="fdCartCount2">3.5k</span> បានបញ្ជា</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Center: Food Info -->
+                    <div class="fd-info-section">
+                        <h1 id="detailPageTitle">Food detail</h1>
+                        <p class="fd-subtitle" id="fdSubtitle">Fresh basil, mozzarella, tomato sauce</p>
+
+                        <!-- Ingredient chips -->
+                        <div class="fd-ingredient-chips" id="fdIngredientChips"></div>
+
+                        <div class="fd-info-extra-card">
+                            <div class="fd-info-extra-head">
+                                <h3><i class="fas fa-utensils"></i> គ្រឿងផ្សំ & ពត៌មានបន្ថែម</h3>
+                                <span>Fresh pick</span>
+                            </div>
+                            <div class="fd-ingredient-icons fd-ingredient-icons-compact" id="fdIngredientIcons"></div>
+                            <div class="fd-extra-info-grid" id="fdExtraInfoGrid"></div>
+                        </div>
+
+                        <!-- Quantity -->
+                        <div class="fd-qty-row">
+                            <span class="fd-qty-label">បរិមាណ</span>
+                            <div class="fd-qty-control">
+                                <button id="detailQtyMinus" class="fd-qty-btn" type="button">−</button>
+                                <span id="detailQty">1</span>
+                                <button id="detailQtyPlus" class="fd-qty-btn" type="button">+</button>
+                            </div>
+                            <span class="fd-qty-total">សរុប: <strong id="fdQtyTotal">$0.00</strong></span>
+                            <span class="fd-stock-status"><i class="fas fa-check-circle"></i> មានក្នុងស្តុក</span>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="fd-action-buttons">
+                            <button id="detailPageAddBtn" class="fd-btn-cart" type="button">
+                                <i class="fas fa-shopping-cart"></i> Add to cart
+                            </button>
+                            <button id="fdBuyNowBtn" class="fd-btn-buy" type="button">
+                                <i class="fas fa-bolt"></i> ទិញឥឡូវនេះ
+                            </button>
+                        </div>
+
+                        <!-- Delivery info bar -->
+                        <div class="fd-delivery-bar">
+                            <span id="fdFreeDeliveryText"><i class="fas fa-truck"></i> ដឹកជញ្ជូនឥតគិតថ្លៃ លើការបញ្ជាទិញលើសពី $20</span>
+                            <span id="fdDeliveryTimeText"><i class="fas fa-clock"></i> ដឹកជញ្ជូនក្តៅៗ 15–25 នាទី</span>
+                        </div>
+
+                    </div>
+
+                    <!-- Right: Price & Rating -->
+                    <div class="fd-price-rating-card">
+                        <div class="fd-price-large" id="detailPagePrice">$12.50</div>
+                        <div class="fd-rating-summary">
+                            <div class="fd-rating-big">
+                                <i class="fas fa-star" style="color:#f59e0b"></i>
+                                <strong id="fdRatingValue">5.0</strong>
+                                <span id="fdReviewCount">(2k ពិនិតយ)</span>
+                            </div>
+                            <div class="fd-rating-bars">
+                                <div class="fd-rating-bar-row">
+                                    <span class="fd-bar-label">5 <i class="fas fa-star" style="font-size:10px;color:#f59e0b"></i></span>
+                                    <div class="fd-bar-track"><div class="fd-bar-fill" style="width:95%"></div></div>
+                                    <span class="fd-bar-pct">95%</span>
+                                </div>
+                                <div class="fd-rating-bar-row">
+                                    <span class="fd-bar-label">4 <i class="fas fa-star" style="font-size:10px;color:#f59e0b"></i></span>
+                                    <div class="fd-bar-track"><div class="fd-bar-fill" style="width:4%"></div></div>
+                                    <span class="fd-bar-pct">4%</span>
+                                </div>
+                                <div class="fd-rating-bar-row">
+                                    <span class="fd-bar-label">3 <i class="fas fa-star" style="font-size:10px;color:#f59e0b"></i></span>
+                                    <div class="fd-bar-track"><div class="fd-bar-fill" style="width:1%"></div></div>
+                                    <span class="fd-bar-pct">1%</span>
+                                </div>
+                                <div class="fd-rating-bar-row">
+                                    <span class="fd-bar-label">2 <i class="fas fa-star" style="font-size:10px;color:#f59e0b"></i></span>
+                                    <div class="fd-bar-track"><div class="fd-bar-fill" style="width:0%"></div></div>
+                                    <span class="fd-bar-pct">0%</span>
+                                </div>
+                                <div class="fd-rating-bar-row">
+                                    <span class="fd-bar-label">1 <i class="fas fa-star" style="font-size:10px;color:#f59e0b"></i></span>
+                                    <div class="fd-bar-track"><div class="fd-bar-fill" style="width:0%"></div></div>
+                                    <span class="fd-bar-pct">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="fd-likes-row">
+                            <i class="fas fa-heart" style="color:#e9151f"></i>
+                            <span><strong id="fdLikesCount">1,542</strong> អ្នកចូលចិត្ត</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Detailed Info Grid -->
+                <div class="fd-detail-grid-4">
+                    <!-- Col 1: Ingredients & Info -->
+                    <div class="fd-detail-card fd-ingredients-col">
+                        <h3 class="fd-detail-heading"><i class="fas fa-utensils text-red"></i> គ្រឿងផ្សំ & ព័ត៌មានបន្ថែម</h3>
+                        <div class="fd-ing-grid">
+                            <div class="fd-ing-item"><img src="https://cdn-icons-png.flaticon.com/128/3143/3143645.png" alt="Meat"><span>សាច់គោ<br><small>Australian</small></span></div>
+                            <div class="fd-ing-item"><img src="https://cdn-icons-png.flaticon.com/128/3014/3014493.png" alt="Bread"><span>នំប៉័ង<br><small>Brioche</small></span></div>
+                            <div class="fd-ing-item"><img src="https://cdn-icons-png.flaticon.com/128/837/837560.png" alt="Cheese"><span>ឈីស<br><small>Mozzarella</small></span></div>
+                            <div class="fd-ing-item"><img src="https://cdn-icons-png.flaticon.com/128/765/765544.png" alt="Lettuce"><span>បន្លែបៃតង<br><small>Lettuce</small></span></div>
+                            <div class="fd-ing-item"><img src="https://cdn-icons-png.flaticon.com/128/7343/7343277.png" alt="Chili"><span>ម្ទេសប្លោក<br><small>ស្រស់</small></span></div>
+                            <div class="fd-ing-item"><img src="https://cdn-icons-png.flaticon.com/128/3014/3014521.png" alt="Sauce"><span>ទឹកជ្រលក់<br><small>BBQ Sauce</small></span></div>
+                        </div>
+                        <div class="fd-info-list">
+                            <div class="fd-info-item"><i class="far fa-heart"></i> <span>ប្រភេទសាច់</span> <strong>សាច់គោ Australian</strong></div>
+                            <div class="fd-info-item"><i class="fas fa-weight-hanging"></i> <span>ទម្ងន់</span> <strong>450 ក្រាម</strong></div>
+                            <div class="fd-info-item"><i class="fas fa-fire"></i> <span>កាឡូរី</span> <strong>750 kcal</strong></div>
+                            <div class="fd-info-item"><i class="far fa-clock"></i> <span>ពេលរៀបចំ</span> <strong>15-20 នាទី</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Col 2: Nutrition -->
+                    <div class="fd-detail-card fd-nutrition-col">
+                        <h3 class="fd-detail-heading"><i class="fas fa-chart-pie text-red"></i> ព័ត៌មានអាហារូបត្ថម្ភ <small>(ក្នុង១ចាន)</small></h3>
+                        <div class="fd-nutri-list">
+                            <div class="fd-nutri-item"><span>កាឡូរី</span> <strong>750 kcal</strong></div>
+                            <div class="fd-nutri-item"><span>ប្រូតេអ៊ីន</span> <strong>32 g</strong></div>
+                            <div class="fd-nutri-item"><span>ខ្លាញ់សរុប</span> <strong>28 g</strong></div>
+                            <div class="fd-nutri-item"><span>កាបូអ៊ីដ្រាត</span> <strong>45 g</strong></div>
+                            <div class="fd-nutri-item"><span>ស្ករ</span> <strong>6 g</strong></div>
+                            <div class="fd-nutri-item"><span>សូដ្យូម</span> <strong>520 mg</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Col 3: Allergens & Storage -->
+                    <div class="fd-detail-col-stack">
+                        <div class="fd-detail-card fd-allergen-col">
+                            <h3 class="fd-detail-heading"><i class="fas fa-exclamation-triangle text-orange"></i> Allergens (អាលែកហ្ស៊ី)</h3>
+                            <div class="fd-allergen-list">
+                                <div class="fd-allergen-item ok"><i class="fas fa-check-circle"></i> Gluten</div>
+                                <div class="fd-allergen-item ok"><i class="fas fa-check-circle"></i> Milk</div>
+                                <div class="fd-allergen-item ok"><i class="fas fa-check-circle"></i> Cheese</div>
+                                <div class="fd-allergen-item no"><i class="fas fa-times-circle"></i> Peanut</div>
+                                <div class="fd-allergen-item no"><i class="fas fa-times-circle"></i> Seafood</div>
+                            </div>
+                        </div>
+                        <div class="fd-detail-card fd-storage-col">
+                            <h3 class="fd-detail-heading"><i class="fas fa-snowflake text-blue"></i> រក្សាទុក</h3>
+                            <p class="fd-storage-text">ញ៉ាំភ្លាមៗ<br>សម្រាប់រសជាតិល្អបំផុត</p>
+                        </div>
+                    </div>
+
+                    <!-- Col 4: Reviews -->
+                    <div class="fd-detail-card fd-reviews-detail">
+                        <div class="fd-reviews-header-flex">
+                            <h3 class="fd-detail-heading">ការវាយតម្លៃពីអតិថិជន</h3>
+                            <a href="#" class="fd-see-all-link">មើលទាំងអស់ <i class="fas fa-chevron-right"></i></a>
+                        </div>
+                        <div class="fd-reviews-list-vertical" id="fdReviewsListDetailed">
+                            <!-- static for now to match UI -->
+                            <div class="fd-rev-item">
+                                <img src="https://i.pravatar.cc/150?u=1" alt="Sok Dara" class="fd-rev-avatar">
+                                <div class="fd-rev-body">
+                                    <div class="fd-rev-top">
+                                        <strong>Sok Dara</strong>
+                                        <div class="fd-rev-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                                    </div>
+                                    <small class="fd-rev-time">2 days ago</small>
+                                    <p class="fd-rev-text">រសជាតិឆ្ងាញ់ ហើយដឹកលឿន</p>
+                                </div>
+                                <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=80&q=80" alt="Review Photo" class="fd-rev-photo">
+                            </div>
+                            <div class="fd-rev-item">
+                                <img src="https://i.pravatar.cc/150?u=2" alt="Chenda" class="fd-rev-avatar">
+                                <div class="fd-rev-body">
+                                    <div class="fd-rev-top">
+                                        <strong>Chenda</strong>
+                                        <div class="fd-rev-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                                    </div>
+                                    <small class="fd-rev-time">1 week ago</small>
+                                    <p class="fd-rev-text">សាច់ទន់មែនទែន ឈីសច្រើន ឆ្ងាញ់ណាស់</p>
+                                </div>
+                                <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=80&q=80" alt="Review Photo" class="fd-rev-photo">
+                            </div>
+                            <div class="fd-rev-item">
+                                <img src="https://i.pravatar.cc/150?u=3" alt="Vuthy" class="fd-rev-avatar">
+                                <div class="fd-rev-body">
+                                    <div class="fd-rev-top">
+                                        <strong>Vuthy</strong>
+                                        <div class="fd-rev-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                                    </div>
+                                    <small class="fd-rev-time">2 weeks ago</small>
+                                    <p class="fd-rev-text">វេចខ្ចប់បានល្អពិសេស ហើយនៅក្ដៅៗ</p>
+                                </div>
+                                <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=80&q=80" alt="Review Photo" class="fd-rev-photo">
+                            </div>
+                        </div>
+                        <button class="fd-reviews-all-btn">មើលការពិនិត្យទាំងអស់ (2,034)</button>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Related Products -->
+                <div class="fd-bottom-row">
+                    <!-- Related Products -->
+                    <div class="fd-related-card">
+                        <div class="fd-related-header">
+                            <h3><i class="fas fa-th-large"></i> មុខម្ូបស្រដៀងគ្នា</h3>
+                            <a href="/" class="fd-see-all">មើលទាំងអស់ <i class="fas fa-chevron-right"></i></a>
+                        </div>
+                        <div class="fd-related-grid" id="relatedFoods">
+                            <!-- Related foods injected by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <button id="mobileCartBar" class="mobile-cart-bar nav-tab" type="button">
+        <span id="mobileCartCount">0</span>
+        <strong>View cart</strong>
+        <em id="mobileCartTotal">$0.00</em>
+    </button>
+
+    <div id="quickPayModal" class="quick-pay-modal" hidden>
+        <div class="quick-pay-backdrop" data-close-modal></div>
+        <div class="quick-pay-dialog">
+            <div class="quick-pay-head">
+                <h2>Quick Checkout</h2>
+                <button type="button" class="ghost-btn" data-close-modal>&times;</button>
+            </div>
+            <div id="quickPaySummary" class="quick-pay-summary"></div>
+            <label class="quick-pay-method-label">
+                Payment method
+                <select id="quickPayMethod">
+                    <option>Cash</option>
+                    <option>QR</option>
+                    <option>ABA</option>
+                    <option>Bakong</option>
+                    <option>Wallet</option>
+                </select>
+            </label>
+            <div id="quickPayBakongBox" class="bakong-payment" hidden>
+                <div class="bakong-payment-head">
+                    <div>
+                        <strong>Bakong payment</strong>
+                        <span id="quickPayBakongAmount">$0.00</span>
+                    </div>
+                    <span id="quickPayBakongStatus" class="payment-status">Waiting</span>
+                </div>
+                <div class="bakong-qr-wrap">
+                    <img id="quickPayBakongQrImage" class="bakong-qr" alt="Bakong KHQR">
+                    <div class="bakong-code-wrap">
+                        <div class="bakong-loading" id="quickPayBakongLoading" role="status" aria-live="polite">
+                            <span class="bakong-loading-spinner" aria-hidden="true"></span>
+                            <strong>កំពុងរង់ចាំការទូទាត់...</strong>
+                            <small>សូមសកេន QR ហើយរង់ចាំបរព័ន្ធិនិត្យការទូទាត់។</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button id="quickPayConfirmBtn" class="primary-action" type="button">Confirm & Pay</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/customer/food-detail.js?v=fd-v15"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>ផ្ាំងភោជនីយដ្ឋាន - storfoode</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=delivery-policy-2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="dashboard-body restaurant-dashboard-context role-dashboard-body" data-role-dashboard="Restaurant">
+    <div class="dashboard-shell sidebar-open">
+        <aside class="dashboard-sidebar">
+            <div class="brand">
+                <div class="brand-logo"><i class="fas fa-store" aria-hidden="true"></i></div>
+                <div class="brand-text">
+                    <strong>storfoode</strong>
+                    <small>ផ្ទាំងភោជនីយដ្ឋាន</small>
+                </div>
+            </div>
+            <nav class="nav-tabs dashboard-tabs dashboard-nav-tree" aria-label="ផ្ទាំងភោជនីយដ្ឋាន">
+                <a class="nav-tab active" href="/restaurant/dashboard" aria-current="page">
+                    <span class="nav-icon"><i class="fas fa-gauge-high" aria-hidden="true"></i></span>
+                    <span class="nav-label">ផ្ទាំងហាង</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <a class="nav-tab" href="/restaurant/menu">
+                    <span class="nav-icon"><i class="fas fa-burger" aria-hidden="true"></i></span>
+                    <span class="nav-label">គ្រប់គ្រង Menu</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <a class="nav-tab" href="/restaurant/menu/categories">
+                    <span class="nav-icon"><i class="fas fa-tags" aria-hidden="true"></i></span>
+                    <span class="nav-label">បរភេទម្ហូប</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <a class="nav-tab" href="/restaurant/orders">
+                    <span class="nav-icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+                    <span class="nav-label">Order ចូលថ្មី</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <a class="nav-tab" href="/restaurant/reviews">
+                    <span class="nav-icon"><i class="fas fa-star" aria-hidden="true"></i></span>
+                    <span class="nav-label">Review អតិថិជន</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <div class="dashboard-nav-group">
+                    <button class="dashboard-nav-group-toggle" type="button" aria-expanded="false" aria-controls="restaurantReviewFeedbackNav">
+                        <span class="dashboard-nav-group-label">
+                            <span class="nav-icon"><i class="fas fa-star-half-alt" aria-hidden="true"></i></span>
+                            <span>Review & Feedback</span>
+                        </span>
+                        <span class="dashboard-nav-caret"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                    </button>
+                    <div id="restaurantReviewFeedbackNav" class="dashboard-nav-items">
+                        <div class="dashboard-nav-items-inner">
+                            <a class="nav-tab" href="/restaurant/reviews/food">
+                                <span class="nav-icon"><i class="fas fa-star" aria-hidden="true"></i></span>
+                                <span class="nav-label">ការវាយតម្លៃម្ហូប</span>
+                                <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                            </a>
+                            <a class="nav-tab" href="/restaurant/reviews/restaurant">
+                                <span class="nav-icon"><i class="fas fa-store" aria-hidden="true"></i></span>
+                                <span class="nav-label">ការវាយតមលៃភោជនីយដ្ាន</span>
+                                <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                            </a>
+                            <a class="nav-tab" href="/restaurant/reviews/delivery">
+                                <span class="nav-icon"><i class="fas fa-truck-fast" aria-hidden="true"></i></span>
+                                <span class="nav-label">ការវាយតម្ៃអ្នកដឹកជញ្ជូន</span>
+                                <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                            </a>
+                            <a class="nav-tab" href="/restaurant/reviews/feedback">
+                                <span class="nav-icon"><i class="fas fa-comment-dots" aria-hidden="true"></i></span>
+                                <span class="nav-label">មតិរបស់អតិថិជន</span>
+                                <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                            </a>
+                            <a class="nav-tab" href="/restaurant/reviews/complaints">
+                                <span class="nav-icon"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
+                                <span class="nav-label">បណ្ដឹងរបស់អតិថិជន</span>
+                                <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <a class="nav-tab" href="/restaurant/reports">
+                    <span class="nav-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
+                    <span class="nav-label">បង្ើតរបាយការណ៍</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <a class="nav-tab" href="/restaurant/food-analysis">
+                    <span class="nav-icon"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>
+                    <span class="nav-label">វិភាគមុខម្ហូប</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <a class="nav-tab" href="/">
+                    <span class="nav-icon"><i class="fas fa-house" aria-hidden="true"></i></span>
+                    <span class="nav-label">មើលគេហទំព័រ</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+                <a id="roleLogout" class="nav-tab" href="/login">
+                    <span class="nav-icon"><i class="fas fa-right-from-bracket" aria-hidden="true"></i></span>
+                    <span class="nav-label">ចាកចេញ</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header role-header">
+                <div>
+                    <span class="dashboard-kicker">Restaurant &middot; Dashboard</span>
+                    <h1 id="roleDashboardTitle">ផ្ាំងភោជនីយដ្ឋាន</h1>
+                    <p id="roleDashboardSubtitle">កំពុងទាញយកទិន្នន័យ...</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-user" aria-hidden="true"></i><span id="roleUserName">ភោជនីយដ្ឋាន</span></div>
+            </header>
+
+            <section id="roleStats" class="role-stat-grid"></section>
+
+            <div class="overview-analytics-grid" aria-label="Dashboard charts">
+                <section class="overview-panel restaurant-buyer-chart-panel" aria-label="Buyer trend chart">
+                    <div class="role-panel-head">
+                        <h2 id="restaurantBuyerChartTitle"><i class="fas fa-chart-line" aria-hidden="true"></i> ចំនួនអ្នកទិញ (7 ថងៃ)</h2>
+                        <span id="restaurantBuyerTrendBadge" class="buyer-trend-badge">កំពុងទាញយក...</span>
+                    </div>
+                    <div id="restaurantBuyerChart" class="restaurant-buyer-chart"></div>
+                </section>
+
+                <section class="overview-panel" aria-label="Order type split chart">
+                    <div class="role-panel-head">
+                        <h2><i class="fas fa-chart-pie" aria-hidden="true"></i> ប្រភេទនៃការបញជាទិញ</h2>
+                    </div>
+                    <div class="traffic-source-panel" id="restaurantOrderTypeChart"></div>
+                </section>
+            </div>
+
+            <section class="role-grid">
+                <section class="role-panel">
+                    <div class="role-panel-head"><h2 id="rolePrimaryPanelTitle">Order ថ្ងៃនេះ</h2></div>
+                    <div id="rolePrimaryPanel" class="role-table"></div>
+                </section>
+                <aside class="role-panel">
+                    <div class="role-panel-head"><h2>សកមមភាពហាង</h2></div>
+                    <div id="roleQuickActions" class="role-action-grid"></div>
+                </aside>
+                <section class="role-panel">
+                    <div class="role-panel-head"><h2 id="roleSecondaryPanelTitle">ស្តុក / ភាពមានលក់</h2></div>
+                    <div id="roleSecondaryPanel" class="role-table"></div>
+                </section>
+                <section class="role-panel">
+                    <div class="role-panel-head"><h2 id="roleActivityPanelTitle">Review អតិថិជន</h2></div>
+                    <div id="roleActivityPanel" class="role-table"></div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/js/dashboard/role-dashboard.js?v=delivery-policy-3"></script>
+</body>
+</html>

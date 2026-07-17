@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="refresh" content="0; url=/dashboard/foods">
+    <title>Redirecting...</title>
+    <script>
+        window.location.replace("/dashboard/foods");
+    </script>
+    <style>
+        body { display: none; }
+    </style>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-shell sidebar-open">
+        <aside class="dashboard-sidebar">
+            <div class="brand"><span class="brand-mark">SF</span><div><strong>Dashboard</strong><small>Food Ordering</small></div></div>
+            <nav class="nav-tabs dashboard-tabs">
+                <a class="nav-tab" href="/dashboard">Dashboard</a>
+                <a class="nav-tab" href="/dashboard/pos">POS Counter</a>
+                <a class="nav-tab" href="/dashboard/orders">Orders</a>
+                <a class="nav-tab" href="/dashboard/kitchen">Kitchen & Delivery</a>
+                <a class="nav-tab active" href="/dashboard/foods">Products</a>
+                <a class="nav-tab" href="/dashboard/coupons">Coupons</a>
+                <a class="nav-tab" href="/dashboard/reviews">Reviews</a>
+                <a class="nav-tab" href="/dashboard/notifications">Notifications</a>
+                <a class="nav-tab" href="/dashboard/expenses">Expenses</a>
+                <a class="nav-tab" href="/dashboard/reports">Reports</a>
+                <a class="nav-tab" href="/dashboard/objectives">Objectives</a>
+            </nav>
+            <a class="sidebar-link" href="/">មើលគេហទំព័រ</a>
+        </aside>
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div><span class="dashboard-kicker">Products &middot; Delete</span><h1>Delete Product</h1><p>Review products carefully before removing them from the menu database.</p></div>
+            </header>
+            <section class="dashboard-section active" data-product-page="delete">
+                <div class="product-delete-layout">
+                    <div class="section-head">
+                        <h2>Products</h2>
+                        <input id="productDeleteSearch" class="table-search" type="search" placeholder="Search product">
+                    </div>
+                    <div class="delete-warning">
+                        <strong>Warning</strong>
+                        <span>Deleting a product removes it from the product collection. Use Disable on the update page when you only want to hide it temporarily.</span>
+                    </div>
+                    <div id="productDeleteTable" class="data-table"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/product-pages.js?v=product-update-refresh-2"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+

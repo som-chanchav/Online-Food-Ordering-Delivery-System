@@ -1,0 +1,527 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - storfoode</title>
+    <link rel="stylesheet" href="/static/css/customer/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=banners-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f2f5f3;
+            font-family: 'Battambang', sans-serif;
+            background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(240, 247, 243, 0.86)), url("https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=80");
+            background-position: center;
+            background-size: cover;
+            background-attachment: fixed;
+        }
+
+        .form-container {
+            /* Start hidden for transition */
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            /* Ensure it doesn't take up space when hidden */
+            position: absolute;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        .form-container.active {
+            opacity: 1;
+            transform: translateY(0);
+            position: static;
+            pointer-events: auto;
+        }
+
+        .brand-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--ink, #1d252c);
+            margin-bottom: 2rem;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.97);
+            padding: 2rem;
+            border-radius: 18px;
+            box-shadow: 0 20px 45px rgba(31, 42, 48, 0.16);
+            width: 100%;
+            max-width: 420px;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .login-container h1 {
+            margin-bottom: 0.35rem;
+            color: var(--ink, #1d252c);
+        }
+
+        .login-subtitle {
+            margin: 0 0 1.25rem;
+            color: var(--muted, #62717d);
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--muted, #62717d);
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-color: var(--line, #d9e0e4);
+            border-radius: 4px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--green, #2f7d5a);
+            box-shadow: 0 0 0 3px rgba(47, 125, 90, 0.1);
+        }
+
+        .password-field {
+            position: relative;
+        }
+
+        .password-field input {
+            padding-right: 2.85rem;
+        }
+
+        .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            width: 34px;
+            height: 34px;
+            display: inline-grid;
+            place-items: center;
+            transform: translateY(-50%);
+            border: 0;
+            border-radius: 7px;
+            color: #62717d;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .password-toggle:hover,
+        .password-toggle:focus-visible {
+            color: #e9151f;
+            background: #fff0f1;
+            outline: none;
+        }
+
+        .auth-step-copy {
+            margin: 0 0 1.25rem;
+            color: #62717d;
+            font-size: 0.95rem;
+            line-height: 1.55;
+        }
+
+        .auth-step-copy strong {
+            color: #171717;
+        }
+
+        .otp-input {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: 0.28rem;
+        }
+
+        .local-otp-hint {
+            min-height: 20px;
+            margin: 0.7rem 0 0;
+            color: #bd0f18;
+            font-size: 0.85rem;
+            font-weight: 900;
+        }
+
+        .local-otp-hint:empty {
+            display: none;
+        }
+
+        .otp-resend-link {
+            margin-top: 0.35rem;
+            border: 0;
+            padding: 0;
+            color: #e9151f;
+            background: transparent;
+            font: inherit;
+            font-size: 0.9rem;
+            font-weight: 900;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .otp-resend-link:disabled {
+            color: #94a3b8;
+            cursor: wait;
+        }
+
+        .otp-mail-note {
+            margin: 0.4rem 0 0;
+            color: #62717d;
+            font-size: 0.82rem;
+            line-height: 1.45;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--green, #2f7d5a), #245e45);
+            color: white;
+            box-shadow: 0 10px 20px rgba(47, 125, 90, 0.18);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--green-dark, #245e45);
+        }
+
+        .btn-google {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background-color: #db4437;
+            color: white;
+            margin-top: 1rem;
+            text-decoration: none;
+        }
+
+        .btn-google:hover {
+            background-color: #c23327;
+        }
+
+        .divider {
+            margin: 1.5rem 0;
+            border-top: 1px solid #eee;
+        }
+
+        .demo-login-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+            margin-top: 1rem;
+        }
+
+        .demo-login-btn {
+            min-height: 42px;
+            border: 1px solid var(--line, #d9e0e4);
+            border-radius: 6px;
+            color: #244233;
+            background: #f7fbf8;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .demo-login-btn:hover {
+            border-color: var(--green, #2f7d5a);
+            background: #edf7f0;
+        }
+
+        .register-link {
+            margin-top: 1.5rem;
+            color: var(--muted, #62717d);
+        }
+
+        .register-link a {
+            color: var(--green, #2f7d5a);
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+
+        .login-page-body {
+            display: block;
+            min-height: 100vh;
+            background: #f5f6f8;
+            font-family: 'Battambang', sans-serif;
+        }
+
+        .login-page-main {
+            width: min(100% - 36px, 480px);
+            display: grid;
+            place-items: center;
+            margin: 34px auto 44px;
+        }
+
+        .login-container {
+            max-width: 460px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 14px 34px rgba(28, 35, 45, 0.12);
+        }
+
+        .login-container h1 {
+            color: #171717;
+            font-weight: 900;
+        }
+
+        .form-group input {
+            border-radius: 7px;
+        }
+
+        .form-group input:focus {
+            border-color: #e9151f;
+            box-shadow: 0 0 0 3px rgba(233, 21, 31, 0.12);
+        }
+
+        .btn-primary {
+            border-radius: 7px;
+            background: #e9151f;
+            box-shadow: 0 10px 20px rgba(233, 21, 31, 0.18);
+            font-weight: 900;
+        }
+
+        .btn-primary:hover {
+            background: #bd0f18;
+        }
+
+        .demo-login-btn:hover {
+            border-color: #e9151f;
+            color: #e9151f;
+            background: #fff0f1;
+        }
+
+        .register-link a {
+            color: #e9151f;
+            font-weight: 900;
+        }
+    </style>
+</head>
+
+<body class="login-page-body">
+    <div class="promo-bar">
+        <span><i class="fas fa-truck"></i> ដឹកជញ្ជូនឥតគិតថ្លៃ ចាប់ពី 3 មុខឡើងទៅ</span>
+        <span>ស្វាគមន៍មកកាន់ storfoode <i class="fas fa-chevron-down"></i></span>
+        <span>ភាសា: ខ្មែរ | USD $ <i class="fas fa-chevron-down"></i></span>
+    </div>
+
+    <header class="store-header">
+        <div class="header-left">
+            <a class="store-logo" href="/" aria-label="storfoode home">
+                <i class="fas fa-shopping-cart"></i>
+                <span>
+                    <strong>storfoode</strong>
+                    <small>ទំនិញល្អ តម្លៃសមរម្យ</small>
+                </span>
+            </a>
+        </div>
+
+        <div class="header-center">
+            <div class="search-box">
+                <input type="search" placeholder="ស្វែងរកផលិតផល, ម៉ាក, ប្រភេទ...">
+                <button class="search-btn"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <a href="/checkout.html" class="cart-btn">
+                <i class="fas fa-shopping-cart"></i>
+                <strong>កន្ត្រក</strong>
+                <span class="cart-count">0</span>
+            </a>
+            <a href="/" class="promo-back-btn"><i class="fas fa-house"></i> ទំព័រដើម</a>
+        </div>
+    </header>
+
+    <nav class="nav-bar">
+        <a href="/" class="nav-menu-btn"><i class="fas fa-bars"></i> ប្រភេទផលិតផល</a>
+        <a href="/" class="nav-item"><i class="fas fa-home"></i> ដើម</a>
+        <a href="/checkout.html" class="nav-item"><i class="fas fa-cart-shopping"></i> Checkout</a>
+        <a href="/contact.html" class="nav-item"><i class="fas fa-phone"></i> ទាក់ទងយើងខ្ញុំ</a>
+        <span class="nav-spacer"></span>
+        <span class="hot-deal"><i class="fas fa-user"></i> LOGIN</span>
+    </nav>
+
+    <main class="login-page-main">
+    <div class="login-container">
+        <!-- Login Form -->
+        <div id="loginView" class="form-container active">
+            <h1>Welcome back</h1>
+            <p class="login-subtitle">Sign in to continue your delicious order.</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="password-field">
+                        <input type="password" id="password" name="password" autocomplete="current-password" required>
+                        <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+            <div class="demo-login-grid" aria-label="Demo role logins">
+                <button class="demo-login-btn" type="button" data-demo-login="admin@example.com|admin123">Admin</button>
+                <button class="demo-login-btn" type="button" data-demo-login="restaurant@example.com|restaurant123">Restaurant</button>
+                <button class="demo-login-btn" type="button" data-demo-login="customer@example.com|customer123">Customer</button>
+                <button class="demo-login-btn" type="button" data-demo-login="delivery@example.com|delivery123">Delivery</button>
+            </div>
+            <div class="divider"></div>
+            <a href="/api/auth/google" class="btn btn-google">
+                <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="20" height="20" viewBox="0 0 48 48">
+                    <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"></path>
+                    <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"></path>
+                    <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.222,0-9.619-3.317-11.28-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"></path>
+                    <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C43.021,36.228,44,30.418,44,24C44,22.659,43.862,21.35,43.611,20.083z"></path>
+                </svg>
+                Login with Google
+            </a>
+            <p class="register-link">Don't have an account? <a href="#" data-view-target="registerView">Register</a></p>
+            <p class="register-link" style="margin-top: 0.5rem;"><a href="#" data-view-target="forgotView">Forgot Password?</a></p>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerView" class="form-container">
+            <h1>Register</h1>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="registerName">Full Name</label>
+                    <input type="text" id="registerName" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">Email</label>
+                    <input type="email" id="registerEmail" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPhone">Phone</label>
+                    <input type="tel" id="registerPhone" name="phone" autocomplete="tel" placeholder="Optional">
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Password</label>
+                    <div class="password-field">
+                        <input type="password" id="registerPassword" name="password" autocomplete="new-password" required minlength="6">
+                        <button class="password-toggle" type="button" data-password-toggle="registerPassword" aria-label="Show password" aria-pressed="false">
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Create Account</button>
+            </form>
+            <div class="divider"></div>
+            <p class="register-link">Already have an account? <a href="#" data-view-target="loginView">Login</a></p>
+        </div>
+
+        <!-- Register OTP Form -->
+        <div id="registerOtpView" class="form-container">
+            <h1>Verify Gmail</h1>
+            <p class="auth-step-copy">
+                We sent a 6-digit code to <strong id="registerOtpEmailText">your Gmail</strong>.
+                Enter it to confirm and create your account.
+            </p>
+            <form id="registerOtpForm">
+                <input type="hidden" id="registerOtpEmail" name="email">
+                <div class="form-group">
+                    <label for="registerOtp">OTP Code</label>
+                    <input class="otp-input" type="text" id="registerOtp" name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+                    <p id="registerOtpDebug" class="local-otp-hint"></p>
+                    <button class="otp-resend-link" type="button" data-resend-otp="register">ផ្ញើ OTP ម្តងទៀត</button>
+                    <p class="otp-mail-note">មិនឃើញ email? សូមពិនិត្យ Spam / Promotions ផង។</p>
+                </div>
+                <button type="submit" class="btn btn-primary">Confirm Gmail</button>
+            </form>
+            <div class="divider"></div>
+            <p class="register-link"><a href="#" data-view-target="registerView">Use another email</a></p>
+        </div>
+
+        <!-- Forgot Password Form -->
+        <div id="forgotView" class="form-container">
+            <h1>Forgot Password</h1>
+            <p class="auth-step-copy">Enter your Gmail. We will send a 6-digit OTP code.</p>
+            <form id="forgotForm">
+                <div class="form-group">
+                    <label for="forgotEmail">Email</label>
+                    <input type="email" id="forgotEmail" name="email" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Send OTP</button>
+            </form>
+            <div class="divider"></div>
+            <p class="register-link">Remembered your password? <a href="#" data-view-target="loginView">Login</a></p>
+        </div>
+
+        <!-- Reset Password Form -->
+        <div id="resetView" class="form-container">
+            <h1>Reset Password</h1>
+            <p class="auth-step-copy">
+                Enter the OTP from <strong id="resetOtpEmailText">your Gmail</strong>, then create a new password.
+            </p>
+            <form id="resetForm">
+                <input type="hidden" name="token" id="resetToken">
+                <input type="hidden" name="email" id="resetEmail">
+                <div class="form-group" id="resetOtpGroup">
+                    <label for="resetOtp">OTP Code</label>
+                    <input class="otp-input" type="text" id="resetOtp" name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+                    <p id="resetOtpDebug" class="local-otp-hint"></p>
+                    <button class="otp-resend-link" type="button" data-resend-otp="reset">ផ្ញើ OTP ម្តងទៀត</button>
+                    <p class="otp-mail-note">មិនឃើញ email? សូមពិនិត្យ Spam / Promotions ផង។</p>
+                </div>
+                <div class="form-group">
+                    <label for="resetPassword">New Password</label>
+                    <div class="password-field">
+                        <input type="password" id="resetPassword" name="password" autocomplete="new-password" required minlength="6">
+                        <button class="password-toggle" type="button" data-password-toggle="resetPassword" aria-label="Show password" aria-pressed="false">
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm New Password</label>
+                    <div class="password-field">
+                        <input type="password" id="confirmPassword" name="confirm_password" autocomplete="new-password" required>
+                        <button class="password-toggle" type="button" data-password-toggle="confirmPassword" aria-label="Show password" aria-pressed="false">
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save New Password</button>
+            </form>
+            <p class="register-link" style="margin-top: 1rem;">Want to login instead? <a href="#" data-view-target="loginView">Login</a></p>
+        </div>
+    </div>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="/static/js/customer/login.js?v=audio-prime-2"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+</body>
+
+</html>

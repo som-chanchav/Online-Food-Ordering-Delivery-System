@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Status Update</title>
+    <style>
+        body { font-family: 'Kantumruy Pro', sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        .header { font-size: 24px; font-weight: bold; color: #007bff; text-align: center; }
+        .status { font-size: 20px; font-weight: bold; text-align: center; margin: 20px 0; padding: 10px; background-color: #e7f3ff; border-radius: 5px; }
+        .details { margin-top: 20px; }
+        .details p { margin: 5px 0; }
+        .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #777; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">ការអាប់ដេតស្ថានភាពការបញ្ជាទិញ</div>
+        <p>សួស្តី {{ customer_name or 'អតិថិជន' }},</p>
+        <div class="status">
+            {{ status_label }}
+        </div>
+        <div class="details">
+            <p><strong>លេខកូដបញ្ជាទិញ:</strong> {{ order_code }}</p>
+            <p><strong>សរុបតម្លៃ:</strong> ${{ "%.2f"|format(total) }}</p>
+        </div>
+        <div class="footer">
+            <p>អរគុណសម្រាប់ការប្រើប្រាស់ {{ app_name or 'storfoode' }}។</p>
+        </div>
+    </div>
+</body>
+</html>

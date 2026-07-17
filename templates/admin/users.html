@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>គ្រប់គ្រងអ្នកប្រើប្រាស់ - GROUP3 Admin</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .data-table table th { background: #f8fafc; font-weight: 600; color: #475569; padding: 16px; border-bottom: 2px solid #e2e8f0; }
+        .data-table table td { padding: 16px; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+        .data-table table tr:hover { background: #f8fafc; }
+        .user-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); z-index: 9999;
+            align-items: center; justify-content: center;
+        }
+        .user-modal.active { display: flex; }
+        .user-modal-content {
+            background: white; border-radius: 12px; padding: 24px;
+            width: 100%; max-width: 540px; max-height: 92vh; overflow: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .user-modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;
+        }
+        .user-modal-header h2 { font-size: 18px; margin: 0; }
+        .close-modal { cursor: pointer; color: #64748b; font-size: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;
+        }
+        .form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+        .btn { padding: 10px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; border: none; font-family: inherit; }
+        .btn-cancel { background: #f1f5f9; color: #475569; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .user-name-cell { display:flex; align-items:center; gap:10px; min-width:180px; }
+        .user-avatar {
+            width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center;
+            border-radius:50%; overflow:hidden; color:#475569; background:#e2e8f0; font-weight:900;
+        }
+        .user-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+        .avatar-picker { display:flex; align-items:center; gap:14px; padding:12px; border:1px dashed #cbd5e1; border-radius:8px; background:#f8fafc; }
+        .avatar-preview { width:64px; height:64px; flex:0 0 64px; border-radius:50%; display:grid; place-items:center; overflow:hidden; color:#64748b; background:#e2e8f0; font-size:24px; }
+        .avatar-preview img { width:100%; height:100%; object-fit:cover; }
+        .avatar-picker-actions { min-width:0; display:grid; gap:6px; }
+        .avatar-upload-label { width:max-content; display:inline-flex; align-items:center; gap:8px; border:1px solid #bfdbfe; border-radius:8px; padding:8px 12px; color:#1d4ed8; background:#eff6ff; font-weight:800; cursor:pointer; }
+        .avatar-upload-label:hover { background:#dbeafe; }
+        #userAvatar { display:none; }
+        .avatar-file-name { color:#64748b; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    </style>
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="users">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងគ្រប់គ្រង">
+                <a href="/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> ផ្ទាំងគ្រប់គ្រង</a>
+                <a href="/dashboard/food-analysis"><i class="fas fa-chart-pie" aria-hidden="true"></i> វិភាគមុខម្ហូប</a>
+                <a href="/dashboard/reports"><i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                <a href="/dashboard/foods"><i class="fas fa-burger" aria-hidden="true"></i> គ្រប់គ្រងមុខម្ហូប</a>
+                <a href="/dashboard/foods/categories"><i class="fas fa-tags" aria-hidden="true"></i> ប្រភេទម្ហូប</a>
+                <a href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                <a href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i> Promo Code / Coupon</a>
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-users-cog"></i> គ្រប់គ្រងអ្នកប្រើប្រាស់</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/reviews"><i class="fas fa-star" aria-hidden="true"></i> Review អតិថិជន</a>
+        <a id="nav-staff" href="/dashboard/users/staff"><i class="fas fa-user-tie" aria-hidden="true"></i> បុគ្គលិក</a>
+        <a id="nav-delivery" href="/dashboard/users/delivery"><i class="fas fa-motorcycle" aria-hidden="true"></i> អ្នកដឹកជញ្ជូន</a>
+        <a id="nav-restaurants" href="/dashboard/users/restaurants"><i class="fas fa-store" aria-hidden="true"></i> ម្ចាស់ភោជនីយដ្ឋាន</a>
+    </div>
+</div>
+
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-star-half-alt"></i> Review & Feedback</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/reviews/food"><i class="fas fa-star" aria-hidden="true"></i> ការវាយតម្លៃម្ហូប</a>
+        <a href="/dashboard/reviews/restaurant"><i class="fas fa-star-half-alt" aria-hidden="true"></i> ការវាយតម្លៃភោជនីយដ្ឋាន</a>
+        <a href="/dashboard/reviews/delivery"><i class="fas fa-truck-fast" aria-hidden="true"></i> ការវាយតម្លៃអ្នកដឹកជញ្ជូន</a>
+        <a href="/dashboard/reviews/feedback"><i class="fas fa-comment-dots" aria-hidden="true"></i> មតិរបស់អតិថិជន</a>
+        <a href="/dashboard/reviews/complaints"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> បណ្ដឹងរបស់អតិថិជន</a>
+    </div>
+</div>
+
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-clipboard-user"></i> សកម្មភាពបុគ្គលិក</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/staff/login-history"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> ប្រវត្តិ Login</a>
+        <a href="/dashboard/staff/activity-history"><i class="fas fa-history" aria-hidden="true"></i> ប្រវត្តិ Insert / Update / Delete</a>
+        <a href="/dashboard/staff/working-hours"><i class="fas fa-clock" aria-hidden="true"></i> ម៉ោងធ្វើការ</a>
+        <a href="/dashboard/staff/status"><i class="fas fa-toggle-on" aria-hidden="true"></i> ស្ថានភាព Active / Inactive</a>
+    </div>
+</div>
+                
+                <div style="margin-top:16px;"></div>
+                <a href="/"><i class="fas fa-house" aria-hidden="true"></i> មើលគេហទំព័រ</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">GROUP3 Online Food Ordering</span>
+                    <h1 id="pageTitle">គ្រប់គ្រងអ្នកប្រើប្រាស់</h1>
+                    <p>បង្កើត កែប្រែ និងគ្រប់គ្រងបុគ្គលិក អ្នកដឹកជញ្ជូន និងម្ចាស់ភោជនីយដ្ឋានក្នុង Admin។</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-users" aria-hidden="true"></i><span>Admin</span></div>
+            </header>
+            <section class="dashboard-section active">
+                <section class="product-list-panel">
+                    <div class="section-head">
+                        <div>
+                            <h2 style="display:flex; align-items:center; gap:4px;">បញ្ជីអ្នកប្រើប្រាស់ <span class="badge" id="totalUserCount" style="font-size:14px; font-weight:normal;">0</span></h2>
+                        </div>
+                        <div class="row-actions">
+                            <input id="userSearch" class="table-search" type="search" placeholder="ស្វែងរកឈ្មោះ ឬ អ៊ីមែល...">
+                            <button id="addUserBtn" class="status-btn product-link-btn" style="display:inline-flex; align-items:center; gap:6px; background:#3b82f6; color:white; border-radius:6px; padding:8px 16px; font-weight:500; border:none; cursor:pointer;">
+                                <i class="fas fa-plus-circle"></i> បន្ថែមអ្នកប្រើ
+                            </button>
+                        </div>
+                    </div>
+                    <div id="userTable" class="data-table">
+                        <div class="empty">កំពុងទាញយកទិន្នន័យ...</div>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="userModal" class="user-modal">
+        <div class="user-modal-content">
+            <div class="user-modal-header">
+                <h2 id="modalTitle">បង្កើតអ្នកប្រើប្រាស់</h2>
+                <span class="close-modal">&times;</span>
+            </div>
+            <form id="userForm">
+                <input type="hidden" id="userId" name="userId">
+                <div class="form-group">
+                    <label>ឈ្មោះ *</label>
+                    <input type="text" id="userName" required placeholder="បញ្ចូលឈ្មោះ">
+                </div>
+                <div class="form-group">
+                    <label>អ៊ីមែល *</label>
+                    <input type="email" id="userEmail" required placeholder="បញ្ចូលអ៊ីមែល">
+                </div>
+                <div class="form-group" id="passwordGroup">
+                    <label>ពាក្យសម្ងាត់ *</label>
+                    <input type="password" id="userPassword" placeholder="បញ្ចូលពាក្យសម្ងាត់">
+                    <small id="passwordHelp" style="display:none; color:#64748b; margin-top:4px;">ទុកទទេប្រសិនបើមិនចង់ប្តូរពាក្យសម្ងាត់ (សម្រាប់កែប្រែ)</small>
+                </div>
+                <div class="form-group">
+                    <label>លេខទូរស័ព្ទ</label>
+                    <input type="text" id="userPhone" placeholder="បញ្ចូលលេខទូរស័ព្ទ">
+                </div>
+                <div class="form-group">
+                    <label>រូបភាព Profile</label>
+                    <div class="avatar-picker">
+                        <div id="userAvatarPreview" class="avatar-preview"><i class="fas fa-user"></i></div>
+                        <div class="avatar-picker-actions">
+                            <label class="avatar-upload-label" for="userAvatar">
+                                <i class="fas fa-image"></i>
+                                <span>ជ្រើសរើសរូបភាព</span>
+                            </label>
+                            <input type="file" id="userAvatar" accept="image/png, image/jpeg, image/webp">
+                            <span id="userAvatarFileName" class="avatar-file-name">មិនទាន់ជ្រើសរើស</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>តួនាទី (Role) *</label>
+                    <select id="userRole" required>
+                        <option value="Customer">អតិថិជន (Customer)</option>
+                        <option value="Staff">បុគ្គលិក (Staff)</option>
+                        <option value="Delivery Staff">អ្នកដឹកជញ្ជូន (Delivery Staff)</option>
+                        <option value="Restaurant">ម្ចាស់ភោជនីយដ្ឋាន (Restaurant Owner)</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ស្ថានភាព (Status) *</label>
+                    <select id="userStatus" required>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel close-modal">បោះបង់</button>
+                    <button type="submit" class="btn btn-primary" id="saveUserBtn">រក្សាទុក</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/users.js?v=user-role-filter-fix-2"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

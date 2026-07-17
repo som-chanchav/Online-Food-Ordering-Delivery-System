@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>storfoode - Online Shop</title>
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=homepage-banner-compact-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="customer-body">
+    <!-- Top Promo Bar -->
+    <div class="promo-bar" style="display: block; width: 100%; padding: 10px 0; background: #c70f18;">
+        <marquee behavior="scroll" direction="left" scrollamount="6" style="color: white; font-size: 14px; font-family: 'Battambang', sans-serif;">
+            ស្វាគមន៍មកកាន់ StorFoode - ជ្រើសរើសម្ហូបឆ្ងាញ់ៗ និងដឹកជញ្ជូនរហ័ស | ដឹកជញ្ជូនឥតគិតថ្លៃ ពេលបញ្ជាទិញចាប់ពី 3 មុខឡើង | ទូទាត់ Online ងាយស្រួល និងសុវត្ថិភាព | Promo ថ្មីៗរាល់ថ្ងៃ!
+        </marquee>
+    </div>
+
+    <!-- Main Header -->
+    <header class="store-header">
+        <div class="header-left">
+            <a class="store-logo" href="/" aria-label="storfoode home">
+                <i class="fas fa-shopping-cart"></i>
+                <span>
+                    <strong>storfoode</strong>
+                    <small>អាហារ និងទំនិញ</small>
+                </span>
+            </a>
+        </div>
+
+        <div class="header-center">
+            <div class="search-box">
+                <input id="searchInput" type="search" placeholder="ស្វែងរកម្ហូប, ហាង, ភេសជ្ជៈ...">
+                <button class="search-btn"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <a class="icon-btn location-btn"
+               href="https://www.google.com/maps?q=Phnom%20Penh%20Cambodia"
+               target="_blank"
+               rel="noopener"
+               title="ទីតាំង storfoode"
+               aria-label="បើកទីតាំង storfoode នៅ Google Maps">
+                <i class="fas fa-map-location-dot"></i>
+            </a>
+            <div class="user-menu" id="userActions">
+                <i class="fas fa-user-circle"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <button class="nav-menu-btn"><i class="fas fa-bars"></i> ប្រភេទផលិតផល</button>
+        <a href="#" class="nav-item" data-view="menu"><i class="fas fa-home"></i> ដើម</a>
+        <div class="nav-actions">
+            <a href="#favorites" class="nav-item nav-action-item" data-view="favorites"><i class="fas fa-heart"></i> ចំណូលចិត្ត</a>
+            <a href="/checkout.html" class="nav-item nav-action-item"><i class="fas fa-shopping-cart"></i> កន្ត្រក <span class="cart-count" id="cartCount">0</span></a>
+            <button type="button" class="nav-item nav-action-item offer-nav-btn" data-offer="promo">
+                <i class="fas fa-fire"></i> ប្រូម៉ូសិន 0-50%
+            </button>
+            <button type="button" class="nav-item nav-action-item offer-nav-btn" data-offer="special">
+                <i class="fas fa-tags"></i> ការផ្តល់ជូនពិសេស 50-100%
+            </button>
+            <a href="/contact.html" class="nav-item nav-action-item"><i class="fas fa-phone"></i> ទាក់ទងយើងខ្ញុំ</a>
+        </div>
+        <span class="nav-spacer"></span>
+        <span class="hot-deal"><i class="fas fa-fire"></i> HOT! សង្ឃឹម ឲ្យមាន</span>
+    </nav>
+
+    <div class="page-container">
+        <!-- Sidebar Categories -->
+        <aside class="sidebar-categories">
+            <div class="category-header">
+                <h3>ប្រភេទផលិតផល</h3>
+            </div>
+            <div class="category-list"></div>
+            <div class="sidebar-panel speed-panel">
+                <h3>ល្បឿនដឹក</h3>
+                <div class="speed-options" aria-label="ជម្រើសល្បឿនដឹក">
+                    <button type="button" class="speed-btn active" data-speed="all">
+                        <i class="fas fa-layer-group"></i>
+                        <span>ទាំងអស់</span>
+                    </button>
+                    <button type="button" class="speed-btn" data-speed="fast">
+                        <i class="fas fa-bolt"></i>
+                        <span>លឿន</span>
+                    </button>
+                    <button type="button" class="speed-btn" data-speed="normal">
+                        <i class="fas fa-clock"></i>
+                        <span>ធម្មតា</span>
+                    </button>
+                    <button type="button" class="speed-btn" data-speed="slow">
+                        <i class="fas fa-hourglass-half"></i>
+                        <span>យឺរបន្តិច</span>
+                    </button>
+                </div>
+            </div>
+            <div class="sidebar-panel delivery-panel">
+                <i class="fas fa-truck"></i>
+                <div>
+                    <h3>ដឹកឥតគិតថ្លៃ</h3>
+                    <p>បញ្ជាទិញចាប់ពី 3 មុខឡើង</p>
+                    <a href="/free-delivery.html">មើលព័ត៌មាន <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <section id="menuView" class="view active">
+                <section id="homeBannerSlider" class="home-banner-slider" aria-label="Promotion banners" hidden></section>
+
+                <!-- Section: Featured Products -->
+                <section class="product-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-bolt"></i> ការផ្តល់ជូនលឿន</h2>
+                        <a href="#" class="see-all">មើលទាំងអស់</a>
+                    </div>
+                    <div id="foodGrid" class="product-grid"></div>
+                    <div id="foodPagination" class="product-pagination" aria-label="Product pages"></div>
+                </section>
+
+                <!-- Section: Deals -->
+                <section class="product-section deals-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-tag"></i> ប្រូម៉ូសិនថ្ងៃនេះ</h2>
+                    </div>
+                    <div id="dealsGrid" class="product-grid"></div>
+                </section>
+            </section>
+
+            <section id="favoritesView" class="view">
+                <div class="section-header">
+                    <h2><i class="fas fa-heart"></i> មុខម្ហូបចំណូលចិត្ត</h2>
+                    <a href="#" class="see-all" data-view="menu">ត្រឡប់ទៅ Menu</a>
+                </div>
+                <div id="favoriteGrid" class="product-grid"></div>
+                <div id="favoritePagination" class="product-pagination" aria-label="Favorite product pages"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="store-footer">
+        <div class="footer-guarantees">
+            <div class="guarantee-item">
+                <i class="fas fa-shield-alt"></i>
+                <div>
+                    <strong>ធានាគុណភាព 100%</strong>
+                    <small>ម្ហូបស្រស់ 100%</small>
+                </div>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-dollar-sign"></i>
+                <strong>សងប្រាក់វិញប្រសិនបើមានបញ្ហា</strong>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-headphones"></i>
+                <strong>ជំនួយ 24/7</strong>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-exchange-alt"></i>
+                <strong>ផ្លាស់ប្ដូរបានក្នុង 7 ថ្ងៃ</strong>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-lock"></i>
+                <strong>SSL 256-bit</strong>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Mobile Cart Bar -->
+    <a id="mobileCartBar" class="mobile-cart-bar" href="/checkout.html">
+        <span id="mobileCartCount">0</span>
+        <strong>មើលកន្ត្រក</strong>
+        <em id="mobileCartTotal">$0.00</em>
+    </a>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/customer/app.js?v=homepage-banner-compact-1"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+</body>
+</html>
+

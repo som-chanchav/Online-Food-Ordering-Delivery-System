@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>POS Counter — Dashboard</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-shell sidebar-open">
+        <aside id="dashboardSidebar" class="dashboard-sidebar">
+            <div class="brand">
+                <span class="brand-mark">SF</span>
+                <div>
+                    <strong>Dashboard</strong>
+                    <small>Food Ordering</small>
+                </div>
+            </div>
+            <nav class="nav-tabs dashboard-tabs" aria-label="Dashboard">
+                <a class="nav-tab" href="/dashboard">Dashboard</a>
+                <a class="nav-tab active" href="/dashboard/pos">POS Counter</a>
+                <a class="nav-tab" href="/dashboard/orders">Orders</a>
+                <a class="nav-tab" href="/dashboard/kitchen">Kitchen & Delivery</a>
+                <a class="nav-tab" href="/dashboard/foods">Foods</a>
+                <a class="nav-tab" href="/dashboard/coupons">Coupons</a>
+                <a class="nav-tab" href="/dashboard/reviews">Reviews</a>
+                <a class="nav-tab" href="/dashboard/notifications">Notifications</a>
+                <a class="nav-tab" href="/dashboard/expenses">Expenses</a>
+                <a class="nav-tab" href="/dashboard/reports">Reports</a>
+                <a class="nav-tab" href="/dashboard/objectives">Objectives</a>
+            </nav>
+            <a class="sidebar-link" href="/">មើលគេហទំព័រ</a>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <span class="dashboard-kicker">Module · POS</span>
+                    <h1>POS Counter</h1>
+                    <p>Fast cashier checkout for dine-in, pickup, and delivery orders.</p>
+                </div>
+            </header>
+
+            <section class="dashboard-section active">
+                <div class="pos-layout">
+                    <section class="pos-menu-panel">
+                        <div class="section-head pos-toolbar">
+                            <div>
+                                <h2>Menu Items</h2>
+                                <p class="section-note">Click items to add to the current sale.</p>
+                            </div>
+                            <input id="posFoodSearch" class="table-search" type="search" placeholder="Search menu">
+                        </div>
+                        <div id="posCategoryFilters" class="segmented pos-category-tabs" aria-label="POS categories"></div>
+                        <div id="posFoodGrid" class="pos-food-grid"></div>
+                    </section>
+
+                    <aside class="pos-ticket-panel">
+                        <div class="pos-ticket-header">
+                            <div>
+                                <h2>Current Sale</h2>
+                                <p id="posReceiptCode">New POS ticket</p>
+                            </div>
+                            <span id="posItemCount" class="badge">0 items</span>
+                        </div>
+                        <div id="posCartItems" class="pos-cart-list"></div>
+                        <form id="posCheckoutForm" class="pos-checkout-form">
+                            <div class="pos-form-grid">
+                                <label>
+                                    Customer
+                                    <input name="customer_name" required value="Walk-in Customer" placeholder="Customer name">
+                                </label>
+                                <label>
+                                    Phone
+                                    <input name="phone" required value="POS" placeholder="Phone">
+                                </label>
+                                <label>
+                                    Order type
+                                    <select name="order_type">
+                                        <option>Dine In</option>
+                                        <option>Pickup</option>
+                                        <option>Delivery</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    Payment
+                                    <select name="payment_method">
+                                        <option>Cash</option>
+                                        <option>QR</option>
+                                        <option>ABA</option>
+                                        <option>Bakong</option>
+                                    </select>
+                                </label>
+                                <label class="full-span">
+                                    Address or note
+                                    <textarea name="address" rows="2" placeholder="Table number, delivery address, or note"></textarea>
+                                </label>
+                            </div>
+                            <div class="pos-total-card">
+                                <div>
+                                    <span>Items</span>
+                                    <strong id="posTotalItems">0</strong>
+                                </div>
+                                <div>
+                                    <span>Total</span>
+                                    <strong id="posTotal">$0.00</strong>
+                                </div>
+                            </div>
+                            <div class="pos-actions">
+                                <button id="posClearBtn" class="ghost-btn" type="button">Clear</button>
+                                <button class="primary-action" type="submit">Complete sale</button>
+                            </div>
+                        </form>
+                    </aside>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/pos.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Update Promo Code - GROUP3 Admin</title>
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .coupon-form-page { padding: 20px; }
+        .coupon-form-shell { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+        .coupon-panel { border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .coupon-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; border-bottom: 1px solid #f3f4f6; padding-bottom: 14px; }
+        .coupon-panel-head h2 { margin: 0; color: #172335; font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+        .coupon-panel-head p { margin: 4px 0 0; color: #64748b; font-size: 13px; font-weight: 700; }
+        .coupon-toolbar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+        .coupon-link-btn,
+        #couponSubmitLabel { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 0 14px; font-weight: 900; text-decoration: none; }
+        .coupon-link-btn { border: 1px solid #ffd0d4; color: #bd0f18; background: #fff1f2; }
+        .coupon-link-btn:hover { color: #fff; border-color: #e9151f; background: #e9151f; }
+        .coupon-admin-form .stack-form { display: grid; gap: 14px; }
+        .coupon-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .coupon-field { display: grid; gap: 7px; }
+        .coupon-field.full { grid-column: 1 / -1; }
+        .coupon-field label { color: #475569; font-size: 12px; font-weight: 900; }
+        .coupon-admin-form input,
+        .coupon-admin-form textarea,
+        .coupon-admin-form select { width: 100%; min-height: 44px; border: 1px solid #dbe2ea; border-radius: 8px; padding: 9px 12px; color: #172335; background: #fff; font-family: inherit; font-weight: 800; }
+        .coupon-admin-form textarea { min-height: 82px; resize: vertical; }
+        .coupon-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+        #couponSubmitLabel { border: 0; color: #fff; background: #e9151f; cursor: pointer; }
+        #couponSubmitLabel:hover { background: #bd0f18; }
+        #couponSubmitLabel:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.75; }
+        .coupon-help-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+        .coupon-help-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; border: 1px solid #edf0f4; border-radius: 8px; padding: 12px; background: #fbfdff; }
+        .coupon-help-list i { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; color: #bd0f18; background: #fff1f2; }
+        .coupon-help-list strong { display: block; color: #172335; font-size: 13px; font-weight: 900; }
+        .coupon-help-list span { display: block; margin-top: 3px; color: #64748b; font-size: 12px; font-weight: 700; line-height: 1.5; }
+        @media (max-width: 1050px) { .coupon-form-shell { grid-template-columns: 1fr; } }
+        @media (max-width: 700px) { .coupon-form-grid { grid-template-columns: 1fr; } .coupon-form-actions { flex-direction: column-reverse; } }
+    </style>
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="coupons" data-coupon-page="update">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងគ្រប់គ្រង">
+                <a href="/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> ផ្ទាំងគ្រប់គ្រង</a>
+                <a href="/dashboard/food-analysis"><i class="fas fa-chart-pie" aria-hidden="true"></i> វិភាគមុខម្ហូប</a>
+                <a href="/dashboard/reports"><i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                <a href="/dashboard/foods"><i class="fas fa-burger" aria-hidden="true"></i> គ្រប់គ្រងមុខម្ហូប</a>
+                <a href="/dashboard/foods/categories"><i class="fas fa-tags" aria-hidden="true"></i> ប្រភេទម្ហូប</a>
+                <a href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                <a class="active" href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i> Promo Code / Coupon</a>
+
+                <div class="nav-group">
+                    <div class="nav-group-header">
+                        <span><i class="fas fa-users-cog"></i> គ្រប់គ្រងអ្នកប្រើប្រាស់</span>
+                        <i class="fas fa-chevron-down toggle-icon"></i>
+                    </div>
+                    <div class="nav-group-items">
+                        <a href="/dashboard/reviews"><i class="fas fa-star" aria-hidden="true"></i> Review អតិថិជន</a>
+                        <a href="/dashboard/users/staff"><i class="fas fa-user-tie" aria-hidden="true"></i> បុគ្គលិក</a>
+                        <a href="/dashboard/users/delivery"><i class="fas fa-motorcycle" aria-hidden="true"></i> អ្នកដឹកជញ្ជូន</a>
+                        <a href="/dashboard/users/restaurants"><i class="fas fa-store" aria-hidden="true"></i> ម្ចាស់ភោជនីយដ្ឋាន</a>
+                    </div>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-group-header">
+                        <span><i class="fas fa-star-half-alt"></i> Review & Feedback</span>
+                        <i class="fas fa-chevron-down toggle-icon"></i>
+                    </div>
+                    <div class="nav-group-items">
+                        <a href="/dashboard/reviews/food"><i class="fas fa-star" aria-hidden="true"></i> ការវាយតម្លៃម្ហូប</a>
+                        <a href="/dashboard/reviews/restaurant"><i class="fas fa-star-half-alt" aria-hidden="true"></i> ការវាយតម្លៃភោជនីយដ្ឋាន</a>
+                        <a href="/dashboard/reviews/delivery"><i class="fas fa-truck-fast" aria-hidden="true"></i> ការវាយតម្លៃអ្នកដឹកជញ្ជូន</a>
+                        <a href="/dashboard/reviews/feedback"><i class="fas fa-comment-dots" aria-hidden="true"></i> មតិរបស់អតិថិជន</a>
+                        <a href="/dashboard/reviews/complaints"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> បណ្ដឹងរបស់អតិថិជន</a>
+                    </div>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-group-header">
+                        <span><i class="fas fa-clipboard-user"></i> សកម្មភាពបុគ្គលិក</span>
+                        <i class="fas fa-chevron-down toggle-icon"></i>
+                    </div>
+                    <div class="nav-group-items">
+                        <a href="/dashboard/staff/login-history"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> ប្រវត្តិ Login</a>
+                        <a href="/dashboard/staff/activity-history"><i class="fas fa-history" aria-hidden="true"></i> ប្រវត្តិ Insert / Update / Delete</a>
+                        <a href="/dashboard/staff/working-hours"><i class="fas fa-clock" aria-hidden="true"></i> ម៉ោងធ្វើការ</a>
+                        <a href="/dashboard/staff/status"><i class="fas fa-toggle-on" aria-hidden="true"></i> ស្ថានភាព Active / Inactive</a>
+                    </div>
+                </div>
+
+                <div style="margin-top:16px;"></div>
+                <a href="/"><i class="fas fa-house" aria-hidden="true"></i> មើលគេហទំព័រ</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">Module · Promo Code</span>
+                    <h1>Update Promo Code / Coupon</h1>
+                    <p>កែប្រែ discount, ថ្ងៃផុតកំណត់, status និង note របស់ coupon ដែលបានជ្រើសពីបញ្ជី។</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-pen-to-square" aria-hidden="true"></i><span>Update</span></div>
+            </header>
+
+            <section class="dashboard-section active coupon-form-page">
+                <div class="coupon-toolbar">
+                    <a class="coupon-link-btn" href="/dashboard/coupons"><i class="fas fa-arrow-left" aria-hidden="true"></i> ត្រឡប់ទៅ Promo Codes</a>
+                    <a class="coupon-link-btn" href="/dashboard/coupons/create"><i class="fas fa-plus" aria-hidden="true"></i> Create New</a>
+                </div>
+                <div id="couponReadonlyNote" class="coupon-readonly-note" hidden>
+                    Restaurant users can view Promo Codes only. Create and update actions are available to Admin users.
+                </div>
+
+                <div class="coupon-form-shell">
+                    <section id="couponAdminPanel" class="coupon-panel coupon-admin-form">
+                        <div class="coupon-panel-head">
+                            <div>
+                                <h2 id="couponEditorTitle"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Update Promo Code</h2>
+                                <p>Form នេះនឹងទាញព័ត៌មាន coupon ពី URL ដូចជា <strong>?id=1</strong>។</p>
+                            </div>
+                            <span class="badge">Admin only</span>
+                        </div>
+
+                        <form id="dashboardCouponForm" class="stack-form">
+                            <input name="coupon_id" type="hidden">
+                            <div class="coupon-form-grid">
+                                <div class="coupon-field">
+                                    <label>Promo Code</label>
+                                    <input name="code" required placeholder="ឧ. DISCOUNT50">
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Discount type</label>
+                                    <select name="discount_type" required>
+                                        <option value="Percent">Percentage (%)</option>
+                                        <option value="Fixed">Fixed Amount ($)</option>
+                                    </select>
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Discount value</label>
+                                    <input name="discount_value" required type="number" min="0" step="0.01" placeholder="ឧ. 50">
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Minimum order</label>
+                                    <input name="min_order" type="number" min="0" step="0.01" value="0" placeholder="ឧ. 20">
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Max discount</label>
+                                    <input name="max_discount" type="number" min="0" step="0.01" placeholder="Optional">
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Usage limit</label>
+                                    <input name="usage_limit" type="number" min="0" step="1" placeholder="Optional">
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Start date</label>
+                                    <input name="start_date" type="date">
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Expiry date</label>
+                                    <input name="end_date" type="date">
+                                </div>
+                                <div class="coupon-field">
+                                    <label>Status</label>
+                                    <select name="status">
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="coupon-field full">
+                                    <label>Description</label>
+                                    <textarea name="description" rows="2" placeholder="Short description"></textarea>
+                                </div>
+                                <div class="coupon-field full">
+                                    <label>Note</label>
+                                    <textarea name="note" rows="3" placeholder="Note សម្រាប់កត់ចំណាំព័ត៌មានបន្ថែម"></textarea>
+                                </div>
+                            </div>
+                            <div class="coupon-form-actions">
+                                <a class="coupon-link-btn" href="/dashboard/coupons">Cancel</a>
+                                <button id="couponSubmitLabel" type="submit" disabled>Update Promo Code</button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <aside class="coupon-panel">
+                        <div class="coupon-panel-head">
+                            <div>
+                                <h2><i class="fas fa-circle-info" aria-hidden="true"></i> Update Flow</h2>
+                                <p>ជ្រើស coupon ពី list ហើយចុច Edit។</p>
+                            </div>
+                        </div>
+                        <ul class="coupon-help-list">
+                            <li><i class="fas fa-list"></i><div><strong>Step 1</strong><span>ចូលទៅ Promo Codes list ដើម្បីមើល code ទាំងអស់។</span></div></li>
+                            <li><i class="fas fa-pen"></i><div><strong>Step 2</strong><span>ចុច Edit លើ row ដែលចង់កែ។</span></div></li>
+                            <li><i class="fas fa-floppy-disk"></i><div><strong>Step 3</strong><span>កែព័ត៌មាន រួចចុច Update Promo Code។</span></div></li>
+                        </ul>
+                    </aside>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/modules.js?v=promo-code-2"></script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const couponId = params.get("id");
+            const form = document.querySelector("#dashboardCouponForm");
+            const title = document.querySelector("#couponEditorTitle");
+            const submit = document.querySelector("#couponSubmitLabel");
+
+            form?.addEventListener("submit", (event) => {
+                if (form.elements.coupon_id.value) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                toast("Choose a promo code from the list before updating");
+            }, true);
+
+            async function loadSelectedCoupon() {
+                if (!couponId) {
+                    toast("Choose a promo code from the list before updating");
+                    return;
+                }
+                try {
+                    await loadDashboardData();
+                    const coupon = state.coupons.find((item) => String(item.id) === String(couponId));
+                    if (!coupon) {
+                        toast("Promo code not found");
+                        return;
+                    }
+                    editCoupon(couponId);
+                    if (title) title.innerHTML = `<i class="fas fa-pen-to-square" aria-hidden="true"></i> Update ${escapeHtml(coupon.code || "Promo Code")}`;
+                    if (submit) {
+                        submit.textContent = "Update Promo Code";
+                        submit.disabled = false;
+                    }
+                } catch (error) {
+                    toast(error.message || "Could not load promo code");
+                }
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", loadSelectedCoupon, { once: true });
+            } else {
+                loadSelectedCoupon();
+            }
+        })();
+    </script>
+</body>
+</html>

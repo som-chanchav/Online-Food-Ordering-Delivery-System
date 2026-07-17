@@ -1,0 +1,11 @@
+.git
+.agents
+.codex
+.env
+__pycache__/
+*.pyc
+logs/
+instance/
+.codex_*.log
+data/
+static/uploads/

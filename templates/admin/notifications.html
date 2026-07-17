@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifications — Dashboard</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-shell sidebar-open">
+        <aside class="dashboard-sidebar">
+            <div class="brand"><span class="brand-mark">SF</span><div><strong>Dashboard</strong><small>Food Ordering</small></div></div>
+            <nav class="nav-tabs dashboard-tabs">
+                <a class="nav-tab" href="/dashboard">Dashboard</a><a class="nav-tab" href="/dashboard/pos">POS Counter</a><a class="nav-tab" href="/dashboard/orders">Orders</a><a class="nav-tab" href="/dashboard/kitchen">Kitchen & Delivery</a><a class="nav-tab" href="/dashboard/foods">Foods</a><a class="nav-tab" href="/dashboard/coupons">Coupons</a><a class="nav-tab" href="/dashboard/reviews">Reviews</a><a class="nav-tab active" href="/dashboard/notifications">Notifications</a><a class="nav-tab" href="/dashboard/expenses">Expenses</a><a class="nav-tab" href="/dashboard/reports">Reports</a><a class="nav-tab" href="/dashboard/objectives">Objectives</a>
+            </nav>
+            <a class="sidebar-link" href="/">មើលគេហទំព័រ</a>
+        </aside>
+        <main class="dashboard-main">
+            <header class="dashboard-header"><div><span class="dashboard-kicker">Module · Notifications</span><h1>Notifications</h1><p>Order status alerts.</p></div></header>
+            <section class="dashboard-section active">
+                <div class="section-head"><h2>Notifications</h2><span class="badge">Order status alerts</span></div>
+                <div id="dashboardNotificationTable" class="data-table"></div>
+            </section>
+        </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/modules.js?v=notification-history-1"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+

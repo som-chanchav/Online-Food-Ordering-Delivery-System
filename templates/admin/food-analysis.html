@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>វិភាគមុខម្ហូប - GROUP3 Admin</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .role-dashboard-body[data-admin-page="food-analysis"] .role-nav a:first-child {
+            color: #536478;
+            border-color: transparent;
+            background: #ffffff;
+            box-shadow: none;
+        }
+
+        .role-dashboard-body[data-admin-page="food-analysis"] .role-nav a:first-child:hover {
+            color: #bd0f18;
+            border-color: #ffd0d4;
+            background: #fff1f2;
+        }
+
+        .role-dashboard-body[data-admin-page="food-analysis"] .role-nav a.active,
+        .role-dashboard-body[data-admin-page="food-analysis"] .role-nav a.active:hover {
+            color: #ffffff;
+            border-color: #e9151f;
+            background: #e9151f;
+            box-shadow: 0 14px 26px rgba(233, 21, 31, 0.26);
+        }
+
+        .role-dashboard-body[data-admin-page="food-analysis"] .dashboard-section {
+            padding: 20px;
+        }
+    </style>
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="food-analysis">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងគ្រប់គ្រង">
+                <a href="/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> ផ្ទាំងគ្រប់គ្រង</a>
+                <a class="active" href="/dashboard/food-analysis"><i class="fas fa-chart-pie" aria-hidden="true"></i> វិភាគមុខម្ហូប</a>
+                <a href="/dashboard/reports"><i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                <a href="/dashboard/foods"><i class="fas fa-burger" aria-hidden="true"></i> គ្រប់គ្រងមុខម្ហូប</a>
+                <a href="/dashboard/foods/categories"><i class="fas fa-tags" aria-hidden="true"></i> ប្រភេទម្ហូប</a>
+                <a href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                <a href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i> Promo Code / Coupon</a>
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-users-cog"></i> គ្រប់គ្រងអ្នកប្រើប្រាស់</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/reviews"><i class="fas fa-star" aria-hidden="true"></i> Review អតិថិជន</a>
+        <a href="/dashboard/users/staff"><i class="fas fa-user-tie" aria-hidden="true"></i> បុគ្គលិក</a>
+        <a href="/dashboard/users/delivery"><i class="fas fa-motorcycle" aria-hidden="true"></i> អ្នកដឹកជញ្ជូន</a>
+        <a href="/dashboard/users/restaurants"><i class="fas fa-store" aria-hidden="true"></i> ម្ចាស់ភោជនីយដ្ឋាន</a>
+    </div>
+</div>
+
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-star-half-alt"></i> Review & Feedback</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/reviews/food"><i class="fas fa-star" aria-hidden="true"></i> ការវាយតម្លៃម្ហូប</a>
+        <a href="/dashboard/reviews/restaurant"><i class="fas fa-star-half-alt" aria-hidden="true"></i> ការវាយតម្លៃភោជនីយដ្ឋាន</a>
+        <a href="/dashboard/reviews/delivery"><i class="fas fa-truck-fast" aria-hidden="true"></i> ការវាយតម្លៃអ្នកដឹកជញ្ជូន</a>
+        <a href="/dashboard/reviews/feedback"><i class="fas fa-comment-dots" aria-hidden="true"></i> មតិរបស់អតិថិជន</a>
+        <a href="/dashboard/reviews/complaints"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> បណ្ដឹងរបស់អតិថិជន</a>
+    </div>
+</div>
+
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-clipboard-user"></i> សកម្មភាពបុគ្គលិក</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/staff/login-history"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> ប្រវត្តិ Login</a>
+        <a href="/dashboard/staff/activity-history"><i class="fas fa-history" aria-hidden="true"></i> ប្រវត្តិ Insert / Update / Delete</a>
+        <a href="/dashboard/staff/working-hours"><i class="fas fa-clock" aria-hidden="true"></i> ម៉ោងធ្វើការ</a>
+        <a href="/dashboard/staff/status"><i class="fas fa-toggle-on" aria-hidden="true"></i> ស្ថានភាព Active / Inactive</a>
+    </div>
+</div>
+                
+                <div style="margin-top:16px;"></div>
+                <a href="/"><i class="fas fa-house" aria-hidden="true"></i> មើលគេហទំព័រ</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">GROUP3 Online Food Ordering</span>
+                    <h1>វិភាគមុខម្ហូប</h1>
+                    <p>មើលស្ថិតិមុខម្ហូប ការលក់ ចំណូល និងប្រសិទ្ធភាពក្នុង Admin។</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-chart-pie" aria-hidden="true"></i><span>Admin</span></div>
+            </header>
+            <section class="dashboard-section active">
+                <div class="section-head" style="justify-content: space-between;">
+                    <div>
+                        <h2>សង្ខេប (Summary)</h2>
+                        <p class="section-note">សង្ខេបចំនួនមុខម្ហូប ស្តុក ចំណូល និងមុខម្ហូបលក់ដាច់។</p>
+                    </div>
+                    <div>
+                        <select id="analysisPeriod" class="filter-select" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #d1d5db;">
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="7_days">Last 7 Days</option>
+                            <option value="30_days" selected>Last 30 Days</option>
+                            <option value="this_month">This Month</option>
+                            <option value="this_year">This Year</option>
+                            <option value="all">All Time</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="product-kpi-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px;">
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">មុខម្ហូបសរុប (Total Menu)</span>
+                        <strong id="kpi-total-menu" style="font-size:24px;">0</strong>
+                    </article>
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">មានលក់ (Available)</span>
+                        <strong id="kpi-available-menu" style="font-size:24px;">0</strong>
+                    </article>
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">អស់ស្តុក (Out of Stock)</span>
+                        <strong id="kpi-out-of-stock" style="font-size:24px; color:#ef4444;">0</strong>
+                    </article>
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">ចំនួនលក់ (Items Sold)</span>
+                        <strong id="kpi-total-items-sold" style="font-size:24px; color:#3b82f6;">0</strong>
+                    </article>
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">ចំណូល (Revenue)</span>
+                        <strong id="kpi-total-revenue" style="font-size:24px; color:#10b981;">$0.00</strong>
+                    </article>
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">ប្រាក់ចំណេញ (Profit)</span>
+                        <strong id="kpi-total-profit" style="font-size:24px; color:#10b981;">$0.00</strong>
+                    </article>
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">លក់ដាច់បំផុត (Best Seller)</span>
+                        <strong id="kpi-best-seller" style="font-size:16px; margin-top:4px;">N/A</strong>
+                    </article>
+                    <article class="product-kpi-card" style="background:#fff; border:1px solid #e5e7eb;">
+                        <span style="font-size:12px; color:#6b7280;">លក់តិចបំផុត (Lowest Seller)</span>
+                        <strong id="kpi-lowest-seller" style="font-size:16px; margin-top:4px; color:#f59e0b;">N/A</strong>
+                    </article>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="overview-analytics-grid" style="margin-top:24px; display:grid; grid-template-columns:2fr 1fr; gap:20px;">
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-chart-bar" style="color: #3b82f6;"></i> Top 10 Best Selling Menu</h2>
+                        </div>
+                        <div style="height: 300px; padding: 16px;">
+                            <canvas id="top10Chart"></canvas>
+                        </div>
+                    </section>
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-chart-pie" style="color: #f59e0b;"></i> Sales by Category</h2>
+                        </div>
+                        <div style="height: 300px; padding: 16px;">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </section>
+                </div>
+
+
+
+                <!-- Analytics Table -->
+                <div class="section-head" style="margin-top: 32px; justify-content: space-between;">
+                    <div>
+                        <h2>តារាងវិភាគមុខម្ហូប (Analytics Table)</h2>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <a id="downloadFoodCsv" class="ghost-btn report-download-btn" href="/api/analytics/food/export/csv?period=30_days" download style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid #d1d5db; border-radius:6px; color:#374151; text-decoration:none;">
+                            <i class="fas fa-download"></i> Download CSV
+                        </a>
+                        <a id="downloadFoodExcel" class="status-btn report-download-btn" href="/api/analytics/food/export/excel?period=30_days" download style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid #10b981; border-radius:6px; background:#10b981; color:white; text-decoration:none;">
+                            <i class="fas fa-file-excel"></i> Export Joined Excel
+                        </a>
+                        <button class="btn btn-primary" onclick="window.print()" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid #3b82f6; border-radius:6px; background:#3b82f6; color:white; cursor:pointer;">
+                            <i class="fas fa-print"></i> Print / PDF
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="product-list-panel" style="margin-top: 16px;">
+                    <div class="table-container" style="overflow-x: auto;">
+                        <table class="data-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                            <thead style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
+                                <tr>
+                                    <th style="padding: 12px; font-weight: 600;">?.?</th>
+                                    <th style="padding: 12px; font-weight: 600;">មុខម្ហូប</th>
+                                    <th style="padding: 12px; font-weight: 600;">ប្រភេទ</th>
+                                    <th style="padding: 12px; font-weight: 600;">មុខម្ហូប</th>
+                                    <th style="padding: 12px; font-weight: 600;">មុខម្ហូប</th>
+                                    <th style="padding: 12px; font-weight: 600;">ចំណូល</th>
+                                    <th style="padding: 12px; font-weight: 600;">ស្ថានភាព(ស្តុក)</th>
+                                    <th style="padding: 12px; font-weight: 600;">Profit</th>
+                                    <th style="padding: 12px; font-weight: 600;">Margin %</th>
+                                    <th style="padding: 12px; font-weight: 600;">Stock</th>
+                                    <th style="padding: 12px; font-weight: 600;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="analyticsTableBody">
+                                <!-- JS will populate this -->
+                                <tr><td colspan="11" style="text-align: center; padding: 24px;">Loading data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/food-analysis.js?v=admin-layout-unified-1"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+

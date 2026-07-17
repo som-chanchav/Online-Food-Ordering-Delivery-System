@@ -1,0 +1,206 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Payment Successfully - storfoode</title>
+    <link rel="stylesheet" href="/static/css/customer/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=delivery-policy-2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.14/dist/dotlottie-wc.js" type="module"></script>
+</head>
+<body class="customer-body payment-success-body">
+    <div class="promo-bar">
+        <span><i class="fas fa-truck"></i> ដឹកជញ្ជូនឥតគិតថ្លៃ ចាប់ពី 3 មុខឡើងទៅ</span>
+        <span>ស្វាគមន៍មកកាន់ storfoode <i class="fas fa-chevron-down"></i></span>
+        <span>ភាសា: ខ្មែរ | USD $ <i class="fas fa-chevron-down"></i></span>
+    </div>
+
+    <header class="store-header">
+        <div class="header-left">
+            <a class="store-logo" href="/" aria-label="storfoode home">
+                <i class="fas fa-shopping-cart"></i>
+                <span>
+                    <strong>storfoode</strong>
+                    <small>ទំនិញល្អ តម្លៃសមរម្យ</small>
+                </span>
+            </a>
+        </div>
+
+        <div class="header-center">
+            <div class="search-box">
+                <input type="search" placeholder="ស្វែងរកផលិតផល, ម៉ាក, ប្រភេទ...">
+                <button class="search-btn"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <a href="/checkout.html" class="cart-btn">
+                <i class="fas fa-shopping-cart"></i>
+                <strong>កន្ត្រក</strong>
+                <span class="cart-count">0</span>
+            </a>
+            <a href="/my-account.html" class="promo-back-btn"><i class="fas fa-user"></i> គណនី</a>
+        </div>
+    </header>
+
+    <nav class="nav-bar">
+        <a href="/" class="nav-menu-btn"><i class="fas fa-bars"></i> ប្រភេទផលិតផល</a>
+        <a href="/" class="nav-item"><i class="fas fa-home"></i> ដើម</a>
+        <a href="/checkout.html" class="nav-item"><i class="fas fa-cart-shopping"></i> Checkout</a>
+        <a href="/contact.html" class="nav-item"><i class="fas fa-phone"></i> ទាក់ទងយើងខ្ញុំ</a>
+        <span class="nav-spacer"></span>
+        <span class="hot-deal"><i class="fas fa-circle-check"></i> ជោគជ័យ</span>
+    </nav>
+
+    <div class="customer-shell">
+        <main class="store-main payment-success-main">
+            <section class="payment-success-hero">
+                <div class="payment-success-animation" aria-hidden="true">
+                    <dotlottie-wc src="https://lottie.host/55956053-fbc1-44fe-b082-8a8aea2c02c7/Xckn7UGlkh.lottie" style="width: 300px;height: 300px" autoplay loop></dotlottie-wc>
+                </div>
+                <div class="payment-success-copy">
+                    <span id="successKicker" class="success-kicker">Payment Successfully</span>
+                    <h1 id="successTitle">Your order is paid.</h1>
+                    <p id="successMessage">We are loading your purchase details.</p>
+                    <div class="payment-success-actions">
+                        <a class="primary-action" href="/">Home</a>
+                        <a class="ghost-btn" href="/history.html">View history</a>
+                        <button id="cancelOrderBtn" class="ghost-btn danger-btn" type="button" hidden><i class="fas fa-ban"></i> Cancel order</button>
+                        <a id="successReviewBtn" class="ghost-btn" href="#" hidden><i class="fas fa-star"></i> Rating</a>
+                    </div>
+                    <p id="cancelPolicyReason" class="cancel-policy-reason" hidden></p>
+                </div>
+            </section>
+
+            <section class="order-tracking-panel" aria-label="តាមដានការបញ្ជាទិញ">
+                <div class="success-section-head">
+                    <span>តាមដានការបញ្ជាទិញ</span>
+                    <strong id="trackingLiveBadge" class="tracking-live-badge">Live update</strong>
+                </div>
+                <div id="orderTrackingCurrent" class="tracking-current">
+                    កំពុងទាញយកសកម្មភាពដឹកជញ្ជូន...
+                </div>
+                <div id="arrivalCountdown" class="arrival-countdown" hidden>
+                    <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+                    <span>Driver is waiting</span>
+                    <strong id="arrivalCountdownTime">05:00</strong>
+                </div>
+                <div id="orderTrackingTimeline" class="order-tracking-timeline"></div>
+                <div class="tracking-footer">
+                    <span id="trackingLastUpdated">Waiting for update...</span>
+                    <button id="refreshTrackingBtn" class="tracking-refresh-btn" type="button">
+                        <i class="fas fa-rotate-right" aria-hidden="true"></i>
+                        Refresh
+                    </button>
+                </div>
+            </section>
+
+            <section class="payment-success-grid" aria-label="Payment summary">
+                <article class="payment-summary-panel">
+                    <div class="success-section-head">
+                        <span>Receipt</span>
+                        <strong id="paymentStatusBadge" class="payment-status paid">Paid</strong>
+                    </div>
+                    <dl class="receipt-list">
+                        <div>
+                            <dt>Order code</dt>
+                            <dd id="successOrderCode">...</dd>
+                        </div>
+                        <div>
+                            <dt>Delivery fee</dt>
+                            <dd id="successDeliveryFee">Free</dd>
+                        </div>
+                        <div id="successTipLine" hidden>
+                            <dt>Driver tip</dt>
+                            <dd id="successTip">$0.00</dd>
+                        </div>
+                        <div>
+                            <dt>Subtotal</dt>
+                            <dd id="successSubtotal">$0.00</dd>
+                        </div>
+                        <div>
+                            <dt>Promo Code</dt>
+                            <dd id="successCouponCode">-</dd>
+                        </div>
+                        <div>
+                            <dt>Discount</dt>
+                            <dd id="successDiscount">$0.00</dd>
+                        </div>
+                        <div id="successWalletLine" hidden>
+                            <dt>Wallet / Points</dt>
+                            <dd id="successWalletDiscount">$0.00</dd>
+                        </div>
+                        <div>
+                            <dt>Order total</dt>
+                            <dd id="successTotal">$0.00</dd>
+                        </div>
+                        <div>
+                            <dt>Payment method</dt>
+                            <dd id="successPaymentMethod">Bakong</dd>
+                        </div>
+                        <div>
+                            <dt>Order type</dt>
+                            <dd id="successOrderType">Delivery</dd>
+                        </div>
+                        <div id="successTableLine" hidden>
+                            <dt>Table</dt>
+                            <dd id="successTableNumber">-</dd>
+                        </div>
+                        <div id="successPickupLine" hidden>
+                            <dt>Pickup time</dt>
+                            <dd id="successPickupTime">-</dd>
+                        </div>
+                        <div>
+                            <dt>Order status</dt>
+                            <dd id="successOrderStatus">កំពុងទាញយក...</dd>
+                        </div>
+                    </dl>
+                </article>
+
+                <article class="payment-items-panel">
+                    <div class="success-section-head">
+                        <span>Purchased items</span>
+                    </div>
+                    <div id="successItems" class="success-items">
+                        <div class="empty">Loading items...</div>
+                    </div>
+                </article>
+            </section>
+        </main>
+    </div>
+
+    <footer class="store-footer">
+        <div class="footer-guarantees">
+            <div class="guarantee-item">
+                <i class="fas fa-shield-alt"></i>
+                <div>
+                    <strong>ការធានាអតិថិជន ១០០%</strong>
+                    <small>ផលិតផលដើម ១០០%</small>
+                </div>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-dollar-sign"></i>
+                <strong>តម្លៃសមរម្យ</strong>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-headphones"></i>
+                <strong>ការគាំទ្រ ២៤/៧</strong>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-truck-fast"></i>
+                <strong>ដឹកជញ្ជូនឥតគិតថ្លៃ 3 មុខឡើងទៅ</strong>
+            </div>
+            <div class="guarantee-item">
+                <i class="fas fa-lock"></i>
+                <strong>SSL 256-bit</strong>
+            </div>
+        </div>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/customer/payment-success.js?v=pass-tip-1"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+</body>
+</html>
+

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>System Settings - GROUP3 Admin</title>
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=settings-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .settings-page { display: grid; gap: 18px; padding: 20px; }
+        .settings-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+        .settings-card,
+        .settings-form-panel {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+        .settings-card { display: grid; gap: 6px; padding: 16px; }
+        .settings-card span { color: #64748b; font-size: 12px; font-weight: 900; }
+        .settings-card strong { color: #172335; font-size: 24px; font-weight: 900; }
+        .settings-card i { color: #e9151f; }
+        .settings-form-panel { padding: 20px; }
+        .settings-form-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
+        .settings-form-head h2 { margin: 0; color: #172335; font-size: 18px; font-weight: 900; }
+        .settings-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .settings-field { display: grid; gap: 7px; }
+        .settings-field label { color: #334155; font-size: 13px; font-weight: 900; }
+        .settings-field small { color: #64748b; font-size: 12px; font-weight: 700; line-height: 1.45; }
+        .settings-field input {
+            width: 100%;
+            min-height: 44px;
+            border: 1px solid #dbe2ea;
+            border-radius: 8px;
+            padding: 0 12px;
+            color: #172335;
+            background: #fff;
+            font: inherit;
+            font-weight: 800;
+        }
+        .settings-field input:focus { border-color: #e9151f; box-shadow: 0 0 0 3px rgba(233, 21, 31, 0.12); outline: 0; }
+        .settings-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        .settings-actions button,
+        .settings-actions a {
+            min-height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-radius: 8px;
+            padding: 0 14px;
+            font-weight: 900;
+            text-decoration: none;
+        }
+        .settings-actions .primary { border: 0; color: #fff; background: #e9151f; }
+        .settings-actions .primary:hover { background: #bd0f18; }
+        .settings-actions .secondary { border: 1px solid #dbe2ea; color: #334155; background: #fff; }
+        .settings-actions .secondary:hover { color: #e9151f; border-color: #fecdd3; background: #fff1f2; }
+        .settings-note {
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 12px 14px;
+            color: #92400e;
+            background: #fffbeb;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.55;
+        }
+        @media (max-width: 1000px) {
+            .settings-summary-grid,
+            .settings-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .settings-summary-grid,
+            .settings-form-grid { grid-template-columns: 1fr; }
+            .settings-form-head,
+            .settings-actions { align-items: stretch; flex-direction: column; }
+        }
+    </style>
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="settings">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងគ្រប់គ្រង">
+                <a href="/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> ផ្ទាំងគ្រប់គ្រង</a>
+                <a href="/dashboard/food-analysis"><i class="fas fa-chart-pie" aria-hidden="true"></i> វិភាគមុខម្ហូប</a>
+                <a href="/dashboard/reports"><i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                <a href="/dashboard/foods"><i class="fas fa-burger" aria-hidden="true"></i> គ្រប់គ្រងមុខម្ហូប</a>
+                <a href="/dashboard/foods/categories"><i class="fas fa-tags" aria-hidden="true"></i> ប្រភេទម្ហូប</a>
+                <a href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                <a href="/dashboard/delivery-failures"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Delivery Failures</a>
+                <a href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i> Promo Code / Coupon</a>
+                <a href="/"><i class="fas fa-house" aria-hidden="true"></i> មើលគេហទំព័រ</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">GROUP3 System Policy</span>
+                    <h1>Settings</h1>
+                    <p>កំណត់តម្លៃសេវាដឹកជញ្ជូន ពិន្ទុ Loyalty កំណត់ COD និង Low stock alert សម្រាប់ប្រព័ន្ធទាំងមូល។</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-sliders" aria-hidden="true"></i><span>Admin</span></div>
+            </header>
+
+            <section class="dashboard-section active settings-page">
+                <div id="settingsSummary" class="settings-summary-grid"></div>
+
+                <section class="settings-form-panel">
+                    <div class="settings-form-head">
+                        <h2><i class="fas fa-gear" aria-hidden="true"></i> Policy Controls</h2>
+                        <a class="secondary" href="/dashboard">ត្រឡប់ទៅ Dashboard</a>
+                    </div>
+
+                    <div class="settings-note">
+                        ការកែប្រែខាងក្រោមនឹងប៉ះពាល់លើ order ថ្មីៗបន្ទាប់ពី Save។ Order ចាស់នឹងរក្សាតម្លៃ/ស្ថានភាពដែលបានបង្កើតរួច។
+                    </div>
+
+                    <form id="settingsForm" class="settings-form-grid" autocomplete="off">
+                        <div class="settings-field">
+                            <label for="deliveryFee">Delivery fee ($)</label>
+                            <input id="deliveryFee" name="delivery_fee" type="number" min="0" max="50" step="0.01" required>
+                            <small>តម្លៃដឹកជញ្ជូន បើមិនបាន free delivery។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="freeDeliveryItemCount">Free delivery from item count</label>
+                            <input id="freeDeliveryItemCount" name="free_delivery_item_count" type="number" min="0" max="100" step="1" required>
+                            <small>ចំនួន item ដែលដល់ហើយគិតថ្លៃដឹកជញ្ជូនជា $0។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="monthlyFreeDeliveryPrice">Monthly FreeDelivery pass ($)</label>
+                            <input id="monthlyFreeDeliveryPrice" name="monthly_free_delivery_price" type="number" min="0" max="500" step="0.01" required>
+                            <small>តម្លៃកញ្ចប់ប្រចាំខែសម្រាប់ដឹកជញ្ជូនឥតគិតថ្លៃ។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="monthlyFreeDeliveryMinOrder">Monthly pass minimum order ($)</label>
+                            <input id="monthlyFreeDeliveryMinOrder" name="monthly_free_delivery_min_order" type="number" min="0" max="1000" step="0.01" required>
+                            <small>Order ចាប់ពីតម្លៃនេះឡើងទៅ ទើប pass អនុវត្តបាន។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="loyaltyPointsPerOrder">Loyalty points per successful order</label>
+                            <input id="loyaltyPointsPerOrder" name="loyalty_points_per_order" type="number" min="0" max="1000" step="1" required>
+                            <small>ពេល order ដឹកជញ្ជូន/បញ្ចប់ជោគជ័យ user ទទួលបានពិន្ទុនេះ។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="pointsPerDollar">Points exchange rate</label>
+                            <input id="pointsPerDollar" name="points_per_dollar" type="number" min="1" max="100000" step="1" required>
+                            <small>ឧ. 100 មានន័យថា 100 points = $1។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="deliveryWaitMinutes">Delivery waiting time (minutes)</label>
+                            <input id="deliveryWaitMinutes" name="delivery_wait_minutes" type="number" min="1" max="60" step="1" required>
+                            <small>ពេល driver ដល់ទីតាំង ត្រូវរង់ចាំប៉ុន្មាននាទីមុន mark Delivery Failed។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="codFailedLimit">Failed delivery limit for COD</label>
+                            <input id="codFailedLimit" name="cod_failed_limit" type="number" min="1" max="20" step="1" required>
+                            <small>បើ user មាន failed delivery ដល់ចំនួននេះ COD នឹងត្រូវបិទ។</small>
+                        </div>
+                        <div class="settings-field">
+                            <label for="lowStockThreshold">Low stock threshold</label>
+                            <input id="lowStockThreshold" name="low_stock_threshold" type="number" min="0" max="999" step="1" required>
+                            <small>ប្រើសម្រាប់ alert មុខម្ហូបជិតអស់ stock។</small>
+                        </div>
+                    </form>
+
+                    <div class="settings-actions">
+                        <button id="settingsResetDefaults" class="secondary" type="button"><i class="fas fa-rotate-left" aria-hidden="true"></i> Defaults</button>
+                        <button form="settingsForm" class="primary" type="submit"><i class="fas fa-save" aria-hidden="true"></i> Save Settings</button>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/settings.js?v=settings-2"></script>
+</body>
+</html>

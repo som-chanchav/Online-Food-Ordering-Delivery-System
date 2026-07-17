@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title id="page-title">Review & Feedback - GROUP3 Admin</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .review-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+        .review-tabs a { min-height:38px; display:inline-flex; align-items:center; gap:8px; border:1px solid #ffd0d4; border-radius:8px; padding:0 12px; color:#bd0f18; background:#fff; font-weight:900; text-decoration:none; }
+        .review-tabs a:hover, .review-tabs a.active { color:#fff; border-color:#e9151f; background:#e9151f; }
+        .review-tab-count { min-width:22px; min-height:22px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; padding:0 7px; color:#bd0f18; background:#fff1f2; font-size:12px; font-weight:900; }
+        .review-tabs a:hover .review-tab-count, .review-tabs a.active .review-tab-count { color:#e9151f; background:#fff; }
+        .review-signal-grid { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px; margin-bottom:16px; }
+        .review-signal-card { display:flex; align-items:center; gap:12px; min-height:78px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#fff; box-shadow:0 10px 24px rgba(28,35,45,.07); }
+        .review-signal-card i { width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; color:#fff; background:#e9151f; }
+        .review-signal-card span { display:block; color:#64748b; font-size:12px; font-weight:800; }
+        .review-signal-card strong { display:block; margin-top:3px; color:#172335; font-size:24px; line-height:1; }
+        @media (max-width: 920px) { .review-signal-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 520px) { .review-signal-grid { grid-template-columns:1fr; } }
+        .data-table { overflow:auto; border:1px solid #e5e7eb; border-radius:8px; background:#fff; box-shadow:0 10px 28px rgba(28,35,45,.08); }
+        .data-table table { width:100%; border-collapse:collapse; }
+        .data-table table th { background:#f8fafc; font-weight:900; color:#475569; padding:14px 16px; border-bottom:2px solid #e2e8f0; text-align:left; white-space:nowrap; }
+        .data-table table td { padding:14px 16px; vertical-align:middle; border-bottom:1px solid #f1f5f9; }
+        .data-table table tr:hover td { background:#fffafa; }
+        .text-right { text-align:right; }
+        .text-center { text-align:center; }
+        .text-muted { color:#64748b; }
+        .text-danger { color:#bd0f18; }
+        .btn-sm { min-height:32px; border-radius:8px; padding:0 10px; font-size:12px; }
+        .btn-outline { border:1px solid #dbe3ec; color:#334155; background:#fff; }
+        .btn-danger-outline { border:1px solid #ffd0d4; color:#bd0f18; background:#fff1f2; }
+        .btn-outline:disabled { opacity:.55; cursor:not-allowed; }
+    </style>
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="reviews">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងគ្រប់គ្រង">
+                <a href="/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> ផ្ទាំងគ្រប់គ្រង</a>
+                <a href="/dashboard/food-analysis"><i class="fas fa-chart-pie" aria-hidden="true"></i> វិភាគមុខម្ហូប</a>
+                <a href="/dashboard/reports"><i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                <a href="/dashboard/foods"><i class="fas fa-burger" aria-hidden="true"></i> គ្រប់គ្រងមុខម្ហូប</a>
+                <a href="/dashboard/foods/categories"><i class="fas fa-tags" aria-hidden="true"></i> ប្រភេទម្ហូប</a>
+                <a href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                <a href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i> Promo Code / Coupon</a>
+                <div class="nav-group">
+                    <div class="nav-group-header">
+                        <span><i class="fas fa-users-cog"></i> គ្រប់គ្រងអ្នកប្រើប្រាស់</span>
+                        <i class="fas fa-chevron-down toggle-icon"></i>
+                    </div>
+                    <div class="nav-group-items">
+                        <a id="nav-review-all" href="/dashboard/reviews"><i class="fas fa-star" aria-hidden="true"></i> Review អតិថិជន</a>
+                        <a id="nav-staff" href="/dashboard/users/staff"><i class="fas fa-user-tie" aria-hidden="true"></i> បុគ្គលិក</a>
+                        <a id="nav-delivery" href="/dashboard/users/delivery"><i class="fas fa-motorcycle" aria-hidden="true"></i> អ្នកដឹកជញ្ជូន</a>
+                        <a id="nav-restaurants" href="/dashboard/users/restaurants"><i class="fas fa-store" aria-hidden="true"></i> ម្ចាស់ភោជនីយដ្ឋាន</a>
+                    </div>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-group-header">
+                        <span><i class="fas fa-star-half-alt"></i> Review & Feedback</span>
+                        <i class="fas fa-chevron-down toggle-icon"></i>
+                    </div>
+                    <div class="nav-group-items">
+                        <a id="nav-review-food" href="/dashboard/reviews/food"><i class="fas fa-star" aria-hidden="true"></i> ការវាយតម្លៃម្ហូប</a>
+                        <a id="nav-review-restaurant" href="/dashboard/reviews/restaurant"><i class="fas fa-star-half-alt" aria-hidden="true"></i> ការវាយតម្លៃភោជនីយដ្ឋាន</a>
+                        <a id="nav-review-delivery" href="/dashboard/reviews/delivery"><i class="fas fa-truck-fast" aria-hidden="true"></i> ការវាយតម្លៃអ្នកដឹកជញ្ជូន</a>
+                        <a id="nav-review-feedback" href="/dashboard/reviews/feedback"><i class="fas fa-comment-dots" aria-hidden="true"></i> មតិរបស់អតិថិជន</a>
+                        <a id="nav-review-complaint" href="/dashboard/reviews/complaints"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> បណ្ដឹងរបស់អតិថិជន</a>
+                    </div>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-group-header">
+                        <span><i class="fas fa-clipboard-user"></i> សកម្មភាពបុគ្គលិក</span>
+                        <i class="fas fa-chevron-down toggle-icon"></i>
+                    </div>
+                    <div class="nav-group-items">
+                        <a href="/dashboard/staff/login-history"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> ប្រវត្តិ Login</a>
+                        <a href="/dashboard/staff/activity-history"><i class="fas fa-history" aria-hidden="true"></i> ប្រវត្តិ Insert / Update / Delete</a>
+                        <a href="/dashboard/staff/working-hours"><i class="fas fa-clock" aria-hidden="true"></i> ម៉ោងធ្វើការ</a>
+                        <a href="/dashboard/staff/status"><i class="fas fa-toggle-on" aria-hidden="true"></i> ស្ថានភាព Active / Inactive</a>
+                    </div>
+                </div>
+                <div style="margin-top:16px;"></div>
+                <a href="/"><i class="fas fa-house" aria-hidden="true"></i> មើលគេហទំព័រ</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">GROUP3 Online Food Ordering</span>
+                    <h1 id="main-title">Review & Feedback</h1>
+                    <p id="main-subtitle">គ្រប់គ្រង review rating និង feedback អតិថិជន។</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-star" aria-hidden="true"></i><span>Admin</span></div>
+            </header>
+
+            <section class="dashboard-section active">
+                <div id="reviewSignalGrid" class="review-signal-grid" aria-label="Review and order counters"></div>
+
+                <div class="review-tabs">
+                    <a href="/dashboard/reviews"><i class="fas fa-layer-group"></i> Review អតិថិជន</a>
+                    <a href="/dashboard/reviews/food"><i class="fas fa-star"></i> ការវាយតម្លៃម្ហូប</a>
+                    <a href="/dashboard/reviews/restaurant"><i class="fas fa-store"></i> ការវាយតម្លៃភោជនីយដ្ឋាន</a>
+                    <a href="/dashboard/reviews/delivery"><i class="fas fa-motorcycle"></i> ការវាយតម្លៃអ្នកដឹកជញ្ជូន</a>
+                    <a href="/dashboard/reviews/feedback"><i class="fas fa-comment-dots"></i> មតិរបស់អតិថិជន</a>
+                    <a href="/dashboard/reviews/complaints"><i class="fas fa-triangle-exclamation"></i> បណ្ដឹងរបស់អតិថិជន</a>
+                </div>
+
+                <section class="product-list-panel">
+                    <div class="section-head">
+                        <div>
+                            <h2 id="table-title">ទិន្នន័យ Review & Feedback</h2>
+                            <p class="section-note">មើល comment, rating និង order ដែលពាក់ព័ន្ធ។</p>
+                        </div>
+                    </div>
+                    <div class="data-table">
+                        <table>
+                            <thead>
+                                <tr id="table-header-row"></tr>
+                            </thead>
+                            <tbody id="reviews-table-body">
+                                <tr><td colspan="6" class="text-center text-muted">កំពុងទាញយកទិន្នន័យ...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/reviews_unified.js?v=khmer-voice-11"></script>
+</body>
+</html>
+
+
+
+
+

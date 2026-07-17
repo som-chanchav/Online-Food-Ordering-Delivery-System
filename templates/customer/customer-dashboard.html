@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Customer Dashboard - storfoode</title>
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Customer">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">SF</span>
+                <div>
+                    <strong>Customer</strong>
+                    <small>Food Ordering & Delivery</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="Customer dashboard">
+                <a href="/customer/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> Dashboard</a>
+                <a href="/history.html"><i class="fas fa-receipt" aria-hidden="true"></i> My Orders</a>
+                <a href="/history.html"><i class="fas fa-location-dot" aria-hidden="true"></i> Order Tracking</a>
+                <a href="/?view=favorites"><i class="fas fa-heart" aria-hidden="true"></i> Favorite Foods</a>
+                <a href="/checkout.html"><i class="fas fa-cart-shopping" aria-hidden="true"></i> Cart</a>
+                <a href="/history.html"><i class="fas fa-credit-card" aria-hidden="true"></i> Payment History</a>
+                <a href="/my-account.html"><i class="fas fa-address-book" aria-hidden="true"></i> Address Book</a>
+                <a href="/my-account.html"><i class="fas fa-user-gear" aria-hidden="true"></i> Profile Settings</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="/login">Logout</a>
+            </div>
+        </aside>
+
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">Customer account</span>
+                    <h1 id="roleDashboardTitle">Customer Dashboard</h1>
+                    <p id="roleDashboardSubtitle">Loading customer dashboard...</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-user" aria-hidden="true"></i><span id="roleUserName">Customer</span></div>
+            </header>
+
+            <section id="roleStats" class="role-stat-grid"></section>
+
+            <section class="role-grid">
+                <section class="role-panel">
+                    <div class="role-panel-head"><h2 id="rolePrimaryPanelTitle">My Orders</h2></div>
+                    <div id="rolePrimaryPanel" class="role-table"></div>
+                </section>
+                <aside class="role-panel">
+                    <div class="role-panel-head"><h2>Customer Actions</h2></div>
+                    <div id="roleQuickActions" class="role-action-grid"></div>
+                </aside>
+                <section class="role-panel">
+                    <div class="role-panel-head"><h2 id="roleSecondaryPanelTitle">Cart</h2></div>
+                    <div id="roleSecondaryPanel" class="role-table"></div>
+                </section>
+                <section class="role-panel">
+                    <div class="role-panel-head"><h2 id="roleActivityPanelTitle">Favorite Foods</h2></div>
+                    <div id="roleActivityPanel" class="role-table"></div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/js/dashboard/role-dashboard.js?v=delivery-policy-3"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+</body>
+</html>
+

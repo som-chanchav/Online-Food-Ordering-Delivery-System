@@ -1,0 +1,269 @@
+Project online_food_ordering_system {
+  database_type: "MongoDB"
+  Note: "Logical ERD for the FastAPI Online Food Ordering System. MongoDB collections are represented as tables for dbdiagram.io."
+}
+
+Table users {
+  _id varchar [pk]
+  name varchar [not null]
+  email varchar [not null, unique]
+  password varchar
+  phone varchar
+  avatar_url varchar
+  role_name varchar [not null, note: "Admin, Restaurant, Customer, Delivery Staff"]
+  status varchar [not null, default: "Active"]
+  created_at datetime
+}
+
+Table roles {
+  role_name varchar [pk, note: "Admin, Restaurant, Customer, Delivery Staff"]
+  description text
+  status varchar [not null, default: "Active"]
+  created_at datetime
+}
+`
+Table admins {
+  _id varchar [pk]
+  user_id varchar [not null, unique]
+  admin_level varchar [not null, default: "Super Admin"]
+  can_manage_users boolean [not null, default: true]
+  can_manage_menu boolean [not null, default: true]
+  can_manage_orders boolean [not null, default: true]
+  can_manage_reports boolean [not null, default: true]
+  created_at datetime
+}
+
+Table restaurants {
+  _id varchar [pk]
+  user_id varchar
+  name varchar [not null]
+  phone varchar
+  address text
+  description text
+  status varchar [not null, default: "Active"]
+  created_at datetime
+}
+
+Table drivers {
+  _id varchar [pk]
+  user_id varchar
+  staff_code varchar
+  name varchar [not null]
+  phone varchar
+  vehicle_type varchar
+  vehicle_no varchar
+  current_status varchar [note: "Available, Busy, Offline"]
+  status varchar [not null, default: "Active"]
+  created_at datetime
+}
+
+Table categories {
+  _id varchar [pk]
+  name varchar [not null, unique]
+  description text
+  status varchar [not null, default: "Active"]
+  created_at datetime
+}
+
+Table foods {
+  _id varchar [pk]
+  restaurant_id varchar
+  category_id varchar [not null]
+  name varchar [not null]
+  description text
+  price decimal [not null]
+  original_price decimal
+  discount_percent decimal [default: 0]
+  delivery_time varchar [default: "5-20 min"]
+  stock int [default: 0]
+  image text
+  detail text
+  rating decimal [default: 5.0]
+  review_count int [default: 0]
+  status varchar [not null, default: "Active"]
+  created_at datetime
+}
+
+Table carts {
+  _id varchar [pk]
+  user_id varchar [not null, unique]
+  created_at datetime
+}
+
+Table cart_items {
+  _id varchar [pk]
+  cart_id varchar [not null]
+  food_id varchar [not null]
+  qty int [not null, default: 1]
+  price decimal [not null]
+  subtotal decimal [not null]
+
+  Indexes {
+    (cart_id, food_id) [unique]
+  }
+}
+
+Table favorites {
+  _id varchar [pk]
+  user_id varchar [not null, unique]
+  food_ids text [note: "Array of favorite food ids in MongoDB"]
+  created_at datetime
+  updated_at datetime
+}
+
+Table coupons {
+  _id varchar [pk]
+  code varchar [not null, unique]
+  description text
+  discount_type varchar [not null, note: "Percent or Fixed"]
+  discount_value decimal [not null]
+  min_order decimal [default: 0]
+  max_discount decimal
+  start_date datetime
+  end_date datetime
+  status varchar [not null, default: "Active"]
+  created_at datetime
+}
+
+Table orders {
+  _id varchar [pk]
+  order_code varchar [not null, unique]
+  user_id varchar
+  email varchar
+  customer_name varchar [not null]
+  phone varchar [not null]
+  address text
+  delivery_latitude decimal
+  delivery_longitude decimal
+  delivery_map_url text
+  order_type varchar [not null, default: "Delivery", note: "Delivery, Pickup, Dine In"]
+  payment_method varchar [not null, default: "Cash", note: "Cash, QR, ABA, Bakong"]
+  payment_status varchar [not null, default: "Pending", note: "Pending, Paid, Failed, Refunded"]
+  subtotal decimal [not null, default: 0]
+  discount decimal [not null, default: 0]
+  delivery_fee decimal [not null, default: 0]
+  total decimal [not null]
+  status varchar [not null, default: "Pending", note: "Pending, Confirmed, Preparing, Ready, Delivering, Delivered, Completed, Cancelled"]
+  coupon_code varchar
+  delivery_photo_url text
+  delivery_note text
+  delivery_photo_uploaded_at datetime
+  delivery_photo_uploaded_by varchar
+  created_at datetime
+  updated_at datetime
+}
+
+Table order_items {
+  _id varchar [pk]
+  order_id varchar [not null]
+  food_id varchar [not null]
+  food_name varchar [not null]
+  qty int [not null]
+  price decimal [not null]
+  subtotal decimal [not null]
+}
+
+Table order_payments {
+  order_id varchar [pk]
+  provider varchar [note: "Embedded logical document inside orders.payment"]
+  amount decimal
+  currency varchar
+  bakong_qr text
+  md5 varchar
+  payment_status varchar [default: "Pending"]
+  paid_at datetime
+  collection_mode varchar
+  display_label varchar
+}
+
+Table reviews {
+  _id varchar [pk]
+  food_id varchar [not null]
+  user_id varchar
+  rating int [not null]
+  comment text
+  created_at datetime
+}
+
+Table notifications {
+  _id varchar [pk]
+  user_id varchar
+  order_id varchar
+  title varchar [not null]
+  message text [not null]
+  is_read boolean [not null, default: false]
+  created_at datetime
+}
+
+Table login_history {
+  _id varchar [pk]
+  user_id varchar
+  name varchar
+  email varchar
+  role_name varchar
+  success boolean [not null, default: true]
+  reason varchar
+  ip_address varchar
+  user_agent text
+  created_at datetime
+}
+
+Table password_resets {
+  _id varchar [pk]
+  user_id varchar [not null]
+  email varchar [not null]
+  token_hash varchar [not null]
+  created_at datetime
+  expires_at datetime
+  used_at datetime
+  ip_address varchar
+  user_agent text
+}
+
+Table expenses {
+  _id varchar [pk]
+  restaurant_id varchar
+  title varchar [not null]
+  category varchar [not null, default: "General"]
+  amount decimal [not null]
+  expense_date datetime
+  note text
+  created_at datetime
+}
+
+Table audit_logs {
+  _id varchar [pk]
+  admin_id varchar
+  user_id varchar
+  action varchar [not null, note: "create, update, delete, login, export"]
+  module varchar [not null, note: "users, foods, orders, coupons, reports"]
+  target_id varchar
+  detail text
+  created_at datetime
+}
+
+Ref: roles.role_name < users.role_name
+Ref: users._id < admins.user_id
+Ref: users._id < restaurants.user_id
+Ref: users._id < drivers.user_id
+Ref: restaurants._id < foods.restaurant_id
+Ref: categories._id < foods.category_id
+Ref: users._id < carts.user_id
+Ref: carts._id < cart_items.cart_id
+Ref: foods._id < cart_items.food_id
+Ref: users._id < favorites.user_id
+Ref: users._id < orders.user_id
+Ref: coupons.code < orders.coupon_code
+Ref: drivers._id < orders.delivery_photo_uploaded_by
+Ref: orders._id < order_items.order_id
+Ref: foods._id < order_items.food_id
+Ref: orders._id < order_payments.order_id
+Ref: foods._id < reviews.food_id
+Ref: users._id < reviews.user_id
+Ref: users._id < notifications.user_id
+Ref: orders._id < notifications.order_id
+Ref: users._id < login_history.user_id
+Ref: users._id < password_resets.user_id
+Ref: restaurants._id < expenses.restaurant_id
+Ref: admins._id < audit_logs.admin_id
+Ref: users._id < audit_logs.user_id

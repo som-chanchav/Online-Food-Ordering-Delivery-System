@@ -1,0 +1,36 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python caches / local virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Runtime data
+data/
+instance/
+logs/
+*.log
+*.db
+
+# User uploads and generated local artifacts
+static/uploads/
+screenshots/
+scratch/
+codex_tmp/
+.cache/
+.codex_*.log
+dbml-error.log
+scratch_db_out.txt
+seed_out.txt
+
+# Large local ML/audio model artifacts are not required by the web app repo
+*.pt
+*.pth

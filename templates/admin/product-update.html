@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Cache-Control" content="no-store">
+	<meta http-equiv="Pragma" content="no-cache">
+	<meta http-equiv="Expires" content="0">
+	<title>Update Product - Dashboard</title>
+	<link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+	<link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=settings-audit-1">
+	<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dashboard-body premium-page-body">
+	<div class="dashboard-shell sidebar-open">
+		<aside class="dashboard-sidebar">
+			<div class="brand"><span class="brand-mark">SF</span><div><strong>Dashboard</strong><small>Food Ordering</small></div></div>
+			<nav class="nav-tabs dashboard-tabs">
+				<a class="nav-tab" href="/dashboard">Dashboard</a>
+				<a class="nav-tab" href="/dashboard/pos">POS Counter</a>
+				<a class="nav-tab" href="/dashboard/orders">Orders</a>
+				<a class="nav-tab" href="/dashboard/kitchen">Kitchen & Delivery</a>
+				<a class="nav-tab active" href="/dashboard/foods">Products</a>
+				<a class="nav-tab" href="/dashboard/coupons">Coupons</a>
+				<a class="nav-tab" href="/dashboard/reviews">Reviews</a>
+				<a class="nav-tab" href="/dashboard/notifications">Notifications</a>
+				<a class="nav-tab" href="/dashboard/expenses">Expenses</a>
+				<a class="nav-tab" href="/dashboard/reports">Reports</a>
+				<a class="nav-tab" href="/dashboard/objectives">Objectives</a>
+			</nav>
+			<a class="sidebar-link" href="/">មើលគេហទំព័រ</a>
+		</aside>
+		<main class="dashboard-main">
+			<div class="premium-dashboard product-update-premium" data-product-page="update">
+				<div id="productUpdateSelectPanel" class="product-update-select">
+					<header class="premium-header">
+						<div>
+							<div class="premium-breadcrumb"><a href="/dashboard/foods">Products</a><span>&rsaquo;</span><strong>Update Product</strong></div>
+							<h1>Select Product</h1>
+							<p>Choose a menu item to edit its price, stock, image, and availability.</p>
+						</div>
+						<a href="/dashboard/foods" class="back-link">
+							<i data-lucide="arrow-left"></i>
+							<span>Back to products</span>
+						</a>
+					</header>
+
+					<div class="premium-main-layout product-select-layout">
+						<div class="form-column">
+							<div class="premium-card product-select-card">
+								<div class="premium-card-header product-select-head">
+									<span class="premium-card-icon"><i data-lucide="search"></i></span>
+									<div>
+										<h2>Product List</h2>
+										<p>Search and open the product you want to update.</p>
+									</div>
+									<div class="product-update-search-row">
+										<input id="productUpdateSearch" class="table-search" type="search" placeholder="Search for a product...">
+									</div>
+								</div>
+								<div id="productUpdateTable" class="data-table product-select-table">
+									<div class="empty">Loading products...</div>
+								</div>
+							</div>
+						</div>
+
+						<div class="sidebar-column">
+							<div class="premium-card product-update-help-card">
+								<div class="premium-card-header">
+									<span class="premium-card-icon"><i data-lucide="square-pen"></i></span>
+									<div>
+										<h2>Edit Flow</h2>
+										<p>Open one product, update details, then save changes.</p>
+									</div>
+								</div>
+								<ul class="summary-list">
+									<li><span>Step 1</span><strong>Search product</strong></li>
+									<li><span>Step 2</span><strong>Click Edit</strong></li>
+									<li><span>Step 3</span><strong>Save update</strong></li>
+								</ul>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div id="productUpdateFormContainer" class="product-update-editor" hidden>
+					<header class="premium-header">
+						<div class="header-content">
+							<div class="premium-breadcrumb"><a href="/dashboard/foods">Products</a><span>&rsaquo;</span><strong id="updateBreadcrumbLabel">Update Product</strong></div>
+							<h1>Update Product</h1>
+							<p>Edit product information and save changes.</p>
+						</div>
+						<a href="/dashboard/foods" class="back-link">
+							<i data-lucide="arrow-left"></i>
+							<span>Back to products</span>
+						</a>
+					</header>
+
+					<div class="premium-main-layout">
+						<div class="form-column">
+							<div class="premium-card">
+								<div class="premium-card-header">
+									<span class="premium-card-icon"><i data-lucide="package-check"></i></span>
+									<div>
+										<h2>Product Information</h2>
+										<p>Update the same product fields used on the insert page.</p>
+									</div>
+								</div>
+								<form id="productUpdateForm" class="premium-form">
+									<input name="food_id" type="hidden">
+									<div class="form-grid">
+										<div class="form-group">
+											<label for="category_id">Category</label>
+											<select id="category_id" name="category_id" required></select>
+										</div>
+										<div class="form-group">
+											<label for="name">Product Name</label>
+											<input id="name" name="name" required placeholder="e.g., Fresh Orange Juice">
+										</div>
+										<div class="form-group">
+											<label for="price">Discount Price ($)</label>
+											<input id="price" name="price" required type="number" min="0" step="0.01" placeholder="0.00">
+										</div>
+										<div class="form-group">
+											<label for="original_price">Original Price ($)</label>
+											<input id="original_price" name="original_price" type="number" min="0" step="0.01" placeholder="Optional">
+										</div>
+										<div class="form-group">
+											<label for="discount_percent">Discount (%)</label>
+											<input id="discount_percent" name="discount_percent" type="number" min="0" max="90" step="1" placeholder="0">
+										</div>
+										<div class="form-group">
+											<label for="stock">Stock Quantity</label>
+											<input id="stock" name="stock" required type="number" min="0" step="1" placeholder="0">
+										</div>
+										<div class="form-group">
+											<label for="delivery_time">Delivery Time</label>
+											<input id="delivery_time" name="delivery_time" placeholder="5-20 min">
+										</div>
+										<div class="form-group">
+											<label for="status">Status</label>
+											<select id="status" name="status"><option>Active</option><option>Inactive</option></select>
+										</div>
+									</div>
+									<div class="form-group">
+										<label for="description">Description</label>
+										<textarea id="description" name="description" rows="4" placeholder="Short description for product cards."></textarea>
+									</div>
+									<div class="form-group">
+										<label for="detail">Detail</label>
+										<textarea id="detail" name="detail" rows="5" placeholder="Ingredients, preparation notes, or product detail."></textarea>
+									</div>
+									<div class="form-group">
+										<label for="variations_json">Food Variations JSON</label>
+										<textarea id="variations_json" name="variations_json" rows="4" placeholder='[{"name":"កម្រិតទឹកកក","choices":["0%","50%","100%"],"default":"50%"}]'></textarea>
+									</div>
+									<div class="form-group">
+										<label for="addons_json">Add-ons JSON</label>
+										<textarea id="addons_json" name="addons_json" rows="4" placeholder='[{"name":"ថែមគុជ","price":0.50}]'></textarea>
+									</div>
+									<input type="hidden" name="image_url">
+								</form>
+							</div>
+						</div>
+
+						<div class="sidebar-column">
+							<div class="premium-card">
+								<div class="premium-card-header">
+									<span class="premium-card-icon"><i data-lucide="image-up"></i></span>
+									<div>
+										<h2>Product Image</h2>
+										<p>Change the product photo.</p>
+									</div>
+								</div>
+								<div class="image-upload-area">
+									<img id="imagePreview" src="" alt="Product image preview">
+									<div class="upload-placeholder">
+										<i data-lucide="cloud-upload"></i>
+										<span>Choose product image</span>
+										<small>PNG, JPG, WEBP</small>
+									</div>
+									<input type="file" name="image_file" accept="image/*" class="image-file-input" form="productUpdateForm">
+								</div>
+								<div class="image-actions">
+									<button type="button" class="btn-secondary" data-trigger-update-image><i data-lucide="paperclip"></i> Change Image</button>
+									<button type="button" class="btn-danger-outline" data-clear-update-image><i data-lucide="trash-2"></i> Remove Image</button>
+								</div>
+							</div>
+
+							<div class="premium-card">
+								<div class="premium-card-header">
+									<span class="premium-card-icon"><i data-lucide="clipboard-list"></i></span>
+									<div>
+										<h2>Product Summary</h2>
+										<p>Current form values.</p>
+									</div>
+								</div>
+								<ul class="summary-list" id="productSummaryList"></ul>
+							</div>
+						</div>
+					</div>
+
+					<footer class="premium-footer">
+						<a href="/dashboard/foods/update?choose=1" class="btn-secondary product-link-btn">Choose another</a>
+						<div class="footer-actions-right">
+							<a href="/dashboard/foods" class="btn-secondary product-link-btn">Cancel</a>
+							<button type="submit" form="productUpdateForm" class="btn-primary"><i data-lucide="save"></i> Save Update</button>
+						</div>
+					</footer>
+
+					<div class="header-meta" hidden>
+						<strong id="meta-updated-date">-</strong>
+						<strong id="meta-product-id">-</strong>
+						<strong id="meta-status-badge"><span class="badge"></span></strong>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<div id="toast" class="toast" role="status" aria-live="polite"></div>
+	<script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+	<script src="/static/js/dashboard/product-pages.js?v=settings-audit-1"></script>
+	<script>
+		if (window.lucide) lucide.createIcons();
+	</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+

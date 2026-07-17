@@ -1,0 +1,67 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categories - Dashboard</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="dashboardSidebar"></aside>
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <p class="dashboard-kicker">Module &middot; Products</p>
+                    <h1>Category Management</h1>
+                    <p>Add, update, and manage your food categories.</p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="/dashboard/foods" class="ghost-btn">Manage Products</a>
+                </div>
+            </header>
+
+            <div class="admin-layout">
+                <section class="dashboard-section">
+                    <div class="section-head">
+                        <h2>All Categories</h2>
+                    </div>
+                    <div class="data-table" id="dashboardCategoryTable">
+                        <div class="empty">Loading categories...</div>
+                    </div>
+                </section>
+
+                <aside class="admin-forms">
+                    <section class="dashboard-section">
+                        <h2 id="dashboardCategoryFormTitle">Add Category</h2>
+                        <form class="stack-form" id="dashboardCategoryForm">
+                            <input type="hidden" name="category_id" value="">
+                            <label>
+                                <span>Category Name</span>
+                                <input type="text" name="name" placeholder="e.g., Pizza, Burgers" required>
+                            </label>
+                            <label>
+                                <span>Description</span>
+                                <textarea name="description" rows="3" placeholder="A short description for the category"></textarea>
+                            </label>
+                            <button type="submit" id="dashboardCategorySubmit">Save Category</button>
+                            <button type="button" class="ghost-btn" id="dashboardCategoryCancel" hidden>Cancel Edit</button>
+                        </form>
+                    </section>
+                </aside>
+            </div>
+        </main>
+    </div>
+    <div id="toast"></div>
+    <script src="/static/js/dashboard/main.js"></script>
+    <script src="/static/js/dashboard/categories.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+

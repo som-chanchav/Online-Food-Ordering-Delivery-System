@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+pymongo
+httpx
+fastapi-mail
+qrcode[pil]
+bakong-khqr
+email-validator
+python-multipart
+Jinja2
+google-auth
+requests

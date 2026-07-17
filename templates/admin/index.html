@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ផ្ទាំងគ្រប់គ្រង Admin - GROUP3</title>
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=settings-audit-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .overview-panel { border-radius: 8px; background: white; border: 1px solid #e5e7eb; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .overview-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid #f3f4f6; padding-bottom: 12px; }
+        .overview-panel-head h2 { font-size: 16px; font-weight: 600; color: #1e293b; margin:0; display:flex; align-items:center; gap:8px; }
+        .admin-dashboard-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .dashboard-period-control { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        .dashboard-period-control label { color:#475569; font-size:13px; font-weight:800; }
+        .dashboard-period-control select { min-height:38px; border:1px solid #dbe2ea; border-radius:8px; padding:0 36px 0 12px; color:#172335; background:#ffffff; font-family:inherit; font-weight:700; }
+        .dashboard-period-hint { color:#64748b; font-size:13px; font-weight:700; }
+        #refreshDashboardBtn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; font-weight:900; }
+        .admin-quick-links .status-btn.secondary,
+        .overview-panel-head .status-btn.secondary { min-height:36px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid #ffd0d4; border-radius:8px; padding:0 12px; color:#bd0f18; background:#fff1f2; font-weight:900; text-decoration:none; }
+        .admin-quick-links .status-btn.secondary:hover,
+        .overview-panel-head .status-btn.secondary:hover { color:#ffffff; border-color:#e9151f; background:#e9151f; }
+        .admin-operations-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:20px; margin-bottom:24px; }
+        .action-list, .low-stock-list { display:grid; gap:10px; }
+        .action-item, .low-stock-item, .quick-action-item { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:12px; min-height:58px; border:1px solid #edf0f4; border-radius:8px; padding:10px 12px; color:#172335; background:#ffffff; text-decoration:none; }
+        .action-item:hover, .low-stock-item:hover, .quick-action-item:hover, .system-module-card:hover { border-color:#ffd0d4; background:#fffafa; }
+        .action-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:8px; color:#bd0f18; background:#fff1f2; }
+        .action-item strong, .low-stock-item strong, .quick-action-item strong { display:block; overflow:hidden; color:#172335; font-size:14px; font-weight:900; text-overflow:ellipsis; white-space:nowrap; }
+        .action-item em, .low-stock-item span, .quick-action-item span { display:block; margin-top:3px; color:#64748b; font-size:12px; font-style:normal; font-weight:700; }
+        .action-item b, .stock-count { min-width:34px; min-height:30px; display:grid; place-items:center; border-radius:8px; padding:0 8px; color:#bd0f18; background:#fff1f2; font-size:14px; }
+        .stock-count.out { color:#991b1b; background:#fee2e2; }
+        .stock-count.low { color:#92400e; background:#fef3c7; }
+        .finance-summary-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+        .finance-summary-grid article { border:1px solid #edf0f4; border-radius:8px; padding:12px; background:#fbfdff; }
+        .finance-summary-grid span { display:block; color:#64748b; font-size:12px; font-weight:800; }
+        .finance-summary-grid strong { display:block; margin-top:6px; color:#172335; font-size:20px; font-weight:900; }
+        .finance-summary-grid .profit-positive strong { color:#047857; }
+        .finance-summary-grid .profit-negative strong { color:#b91c1c; }
+        .finance-note { margin:12px 0 0; color:#64748b; font-size:13px; font-weight:700; }
+        .quick-actions-list { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+        .quick-action-item { grid-template-columns:auto minmax(0, 1fr); }
+        .quick-action-item i { width:34px; height:34px; display:grid; place-items:center; border-radius:8px; color:#ffffff; background:#e9151f; }
+        .dashboard-empty-state { min-height:120px; display:grid; place-items:center; gap:6px; border:1px dashed #cbd5e1; border-radius:8px; padding:18px; color:#64748b; text-align:center; }
+        .dashboard-empty-state strong { color:#172335; }
+        .system-module-card { text-decoration:none; color:inherit; }
+        @media (max-width: 1120px) {
+            .admin-operations-grid, .overview-analytics-grid { grid-template-columns:1fr !important; }
+        }
+        @media (max-width: 700px) {
+            .finance-summary-grid, .quick-actions-list { grid-template-columns:1fr; }
+            .admin-dashboard-toolbar { align-items:stretch; }
+            .dashboard-period-control, .admin-dashboard-toolbar .status-btn { width:100%; }
+            .dashboard-period-control select { flex:1; min-width:0; }
+        }
+    </style>
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងគ្រប់គ្រង">
+                <a href="/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> ផ្ទាំងគ្រប់គ្រង</a>
+                <a href="/dashboard/food-analysis"><i class="fas fa-chart-pie" aria-hidden="true"></i> វិភាគមុខម្ហូប</a>
+                <a href="/dashboard/reports"><i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                <a href="/dashboard/foods"><i class="fas fa-burger" aria-hidden="true"></i> គ្រប់គ្រងមុខម្ហូប</a>
+                <a href="/dashboard/foods/categories"><i class="fas fa-tags" aria-hidden="true"></i> ប្រភេទម្ហូប</a>
+                <a href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                <a href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i> Promo Code / Coupon</a>
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-users-cog"></i> គ្រប់គ្រងអ្នកប្រើប្រាស់</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/reviews"><i class="fas fa-star" aria-hidden="true"></i> Review អតិថិជន</a>
+        <a href="/dashboard/users/staff"><i class="fas fa-user-tie" aria-hidden="true"></i> បុគ្គលិក</a>
+        <a href="/dashboard/users/delivery"><i class="fas fa-motorcycle" aria-hidden="true"></i> អ្នកដឹកជញ្ជូន</a>
+        <a href="/dashboard/users/restaurants"><i class="fas fa-store" aria-hidden="true"></i> ម្ចាស់ភោជនីយដ្ឋាន</a>
+    </div>
+</div>
+
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-star-half-alt"></i> Review & Feedback</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/reviews/food"><i class="fas fa-star" aria-hidden="true"></i> ការវាយតម្លៃម្ហូប</a>
+        <a href="/dashboard/reviews/restaurant"><i class="fas fa-star-half-alt" aria-hidden="true"></i> ការវាយតម្លៃភោជនីយដ្ឋាន</a>
+        <a href="/dashboard/reviews/delivery"><i class="fas fa-truck-fast" aria-hidden="true"></i> ការវាយតម្លៃអ្នកដឹកជញ្ជូន</a>
+        <a href="/dashboard/reviews/feedback"><i class="fas fa-comment-dots" aria-hidden="true"></i> មតិរបស់អតិថិជន</a>
+        <a href="/dashboard/reviews/complaints"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> បណ្ដឹងរបស់អតិថិជន</a>
+    </div>
+</div>
+
+                <div class="nav-group">
+    <div class="nav-group-header">
+        <span><i class="fas fa-clipboard-user"></i> សកម្មភាពបុគ្គលិក</span>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+    </div>
+    <div class="nav-group-items">
+        <a href="/dashboard/staff/login-history"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> ប្រវត្តិ Login</a>
+        <a href="/dashboard/staff/activity-history"><i class="fas fa-history" aria-hidden="true"></i> ប្រវត្តិ Insert / Update / Delete</a>
+        <a href="/dashboard/staff/working-hours"><i class="fas fa-clock" aria-hidden="true"></i> ម៉ោងធ្វើការ</a>
+        <a href="/dashboard/staff/status"><i class="fas fa-toggle-on" aria-hidden="true"></i> ស្ថានភាព Active / Inactive</a>
+    </div>
+</div>
+                
+                <div style="margin-top:16px;"></div>
+                <a href="/"><i class="fas fa-house" aria-hidden="true"></i> មើលគេហទំព័រ</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">GROUP3 Online Food Ordering</span>
+                    <h1 id="roleDashboardTitle">ផ្ទាំងគ្រប់គ្រង (Admin Dashboard)</h1>
+                    <p id="roleDashboardSubtitle">គ្រប់គ្រងការបញ្ជាទិញ មុខម្ហូប អ្នកប្រើប្រាស់ Review និងរបាយការណ៍ប្រព័ន្ធ។</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-user-shield" aria-hidden="true"></i><span id="roleUserName">Admin</span></div>
+            </header>
+
+            <section class="dashboard-section active" style="padding: 20px;">
+                <div class="admin-dashboard-toolbar">
+                    <div class="dashboard-period-control">
+                        <label for="dashboardPeriodFilter">Dashboard Period</label>
+                        <select id="dashboardPeriodFilter" aria-label="Dashboard period">
+                            <option value="all">All time</option>
+                            <option value="today">Today</option>
+                            <option value="7_days">Last 7 days</option>
+                            <option value="30_days">Last 30 days</option>
+                            <option value="this_month">This month</option>
+                        </select>
+                        <span id="dashboardPeriodLabel" class="dashboard-period-hint">Showing all time data</span>
+                    </div>
+                    <button id="refreshDashboardBtn" class="status-btn product-link-btn" style="background:#3b82f6; color:white; padding:8px 16px; border-radius:6px;" type="button"><i class="fas fa-sync-alt"></i> Refresh</button>
+                </div>
+
+                <div class="admin-quick-links" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+                    <a class="status-btn secondary" href="/dashboard/orders" style="display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                    <a class="status-btn secondary" href="/dashboard/reviews" style="display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-star" aria-hidden="true"></i> Review អតិថិជន</a>
+                    <a class="status-btn secondary" href="/dashboard/reports" style="display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                    <a class="status-btn secondary" href="/dashboard/coupons/create" style="display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-ticket" aria-hidden="true"></i> Create Promo Code</a>
+                    <a class="status-btn secondary" href="/dashboard/banners" style="display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-images" aria-hidden="true"></i> Banner / Slider</a>
+                </div>
+
+                <div id="roleStats" class="role-stat-grid" style="margin-bottom:24px;"></div>
+
+                <div class="admin-operations-grid" aria-label="Admin action panels">
+                    <section class="overview-panel action-needed-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-triangle-exclamation" style="color:#e9151f;" aria-hidden="true"></i> Action Needed</h2>
+                            <a class="status-btn secondary" href="/dashboard/orders" style="font-size:12px;">Open orders</a>
+                        </div>
+                        <div id="actionNeededPanel" class="action-list"></div>
+                    </section>
+
+                    <section class="overview-panel low-stock-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-box-open" style="color:#f59e0b;" aria-hidden="true"></i> Low Stock Foods</h2>
+                            <a class="status-btn secondary" href="/dashboard/foods" style="font-size:12px;">Manage foods</a>
+                        </div>
+                        <div id="lowStockPanel" class="low-stock-list"></div>
+                    </section>
+
+                    <section class="overview-panel profit-overview-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-wallet" style="color:#10b981;" aria-hidden="true"></i> Profit Overview</h2>
+                            <a class="status-btn secondary" href="/dashboard/expenses" style="font-size:12px;">Expenses</a>
+                        </div>
+                        <div id="profitOverviewPanel"></div>
+                    </section>
+
+                    <section class="overview-panel quick-actions-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-bolt" style="color:#3b82f6;" aria-hidden="true"></i> Quick Actions</h2>
+                        </div>
+                        <div class="quick-actions-list">
+                            <a class="quick-action-item" href="/dashboard/foods/insert"><i class="fas fa-plus" aria-hidden="true"></i><span><strong>Add food</strong><span>Create a new menu item</span></span></a>
+                            <a class="quick-action-item" href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i><span><strong>Create Promo Code</strong><span>Coupon discount management</span></span></a>
+                            <a class="quick-action-item" href="/dashboard/banners"><i class="fas fa-images" aria-hidden="true"></i><span><strong>Banner / Slider</strong><span>Homepage promotion images</span></span></a>
+                            <a class="quick-action-item" href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i><span><strong>Pending orders</strong><span>Review live orders</span></span></a>
+                            <a class="quick-action-item" href="/api/reports/sales/export/excel?period=daily"><i class="fas fa-file-excel" aria-hidden="true"></i><span><strong>Export report</strong><span>Download daily Excel</span></span></a>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="overview-analytics-grid" aria-label="Dashboard charts" style="margin-bottom:24px; display:grid; grid-template-columns:2fr 1fr; gap:20px;">
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-chart-line" style="color:#3b82f6;" aria-hidden="true"></i> Sales Trend</h2>
+                        </div>
+                        <div class="sales-chart-panel" id="dashboardSalesChart"></div>
+                    </section>
+
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-chart-pie" style="color:#10b981;" aria-hidden="true"></i> Order & Delivery Split</h2>
+                        </div>
+                        <div class="traffic-source-panel" id="dashboardTrafficChart"></div>
+                    </section>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
+                    <section class="overview-panel new-orders-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-clock" style="color:#f59e0b;"></i> Recent Orders</h2>
+                            <a class="status-btn secondary" href="/dashboard/orders" style="font-size:12px;">Open orders</a>
+                        </div>
+                        <div id="newOrdersTable" class="new-orders-table" style="max-height:400px; overflow-y:auto;"></div>
+                    </section>
+                    
+                    <section class="overview-panel top-selling-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-ranking-star" style="color:#eab308;" aria-hidden="true"></i> Top Selling Foods</h2>
+                            <a class="status-btn secondary" href="/dashboard/food-analysis" style="font-size:12px;">Food Analysis</a>
+                        </div>
+                        <div id="topSellingFoodsTable" class="new-orders-table" style="max-height:400px; overflow-y:auto;"></div>
+                    </section>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                    <section class="overview-panel pipeline-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-route" style="color:#6366f1;"></i> Order Status Flow</h2>
+                            <a class="status-btn secondary" href="/dashboard/orders" style="font-size:12px;">Manage</a>
+                        </div>
+                        <div id="orderPipeline" class="order-pipeline"></div>
+                    </section>
+                    
+                    <section class="overview-panel system-modules-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-database" style="color:#8b5cf6;"></i> Data Dictionary Modules</h2>
+                        </div>
+                        <div id="systemModuleGrid" class="system-module-grid"></div>
+                    </section>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="dashboard-scroll-controls" aria-label="Page scroll controls">
+        <button type="button" data-dashboard-scroll="up" aria-label="Scroll up" title="Scroll up">
+            <i class="fas fa-chevron-up" aria-hidden="true"></i>
+        </button>
+        <button type="button" data-dashboard-scroll="down" aria-label="Scroll down" title="Scroll down">
+            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/overview.js?v=settings-hidden-1"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loc = window.location.pathname;
+            document.querySelectorAll('.role-nav a').forEach(a => {
+                if(a.getAttribute('href') === loc) {
+                    a.classList.add('active');
+                    a.style.background = '#e9151f';
+                    a.style.color = '#ffffff';
+                    a.style.borderRight = '3px solid #bd0f18';
+                }
+            });
+            document.getElementById('roleLogout').addEventListener('click', (event) => {
+                event.preventDefault();
+                localStorage.removeItem("of_user");
+                document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                window.location.href = "/login";
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+

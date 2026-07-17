@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ផ្ទាំងអ្នកដឹកជញ្ជូន - storfoode</title>
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=delivery-policy-2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Delivery">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">ST</span>
+                <div>
+                    <strong>storfoode</strong>
+                    <small>ផ្ទាំងអ្នកដឹកជញ្ជូន</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងអ្នកដឹកជញ្ជូន">
+                <a href="/delivery/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Order ដែលបាន Assign</a>
+                <a href="/delivery/pickup-location"><i class="fas fa-store" aria-hidden="true"></i> ទីតាំងយកម្ហូប</a>
+                <a href="/delivery/status"><i class="fas fa-truck-fast" aria-hidden="true"></i> ស្ថានភាពដឹក</a>
+                <a href="/delivery/completed"><i class="fas fa-circle-check" aria-hidden="true"></i> ដឹករួច</a>
+                <a href="/delivery/earnings"><i class="fas fa-wallet" aria-hidden="true"></i> ចំណូល</a>
+                <a href="/delivery/history"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> ប្រវត្តិដឹក</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="/login">ចាកចេញ</a>
+            </div>
+        </aside>
+
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">ការងារដឹកជញ្ជូន</span>
+                    <h1 id="roleDashboardTitle">ផ្ទាំងអ្នកដឹកជញ្ជូន</h1>
+                    <p id="roleDashboardSubtitle">កំពុងទាញយកទិន្នន័យ...</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-user" aria-hidden="true"></i><span id="roleUserName">អ្នកដឹកជញ្ជូន</span></div>
+            </header>
+
+            <section id="roleStats" class="role-stat-grid"></section>
+
+            <section id="deliveryFocusGrid" class="delivery-focus-grid" aria-label="ព័ត៌មានដឹកជញ្ជូនលម្អិត"></section>
+
+            <section class="role-grid delivery-dashboard-grid">
+                <section id="deliveryAssignedTablePanel" class="role-panel">
+                    <div class="role-panel-head"><h2 id="rolePrimaryPanelTitle">Order ដែលត្រូវដឹក</h2></div>
+                    <div id="rolePrimaryPanel" class="role-table"></div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/js/dashboard/role-dashboard.js?v=delivery-policy-3"></script>
+</body>
+</html>
+
+
+
+

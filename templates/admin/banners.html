@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Banner / Slider Management - GROUP3 Admin</title>
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=banners-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .banner-page { display: grid; gap: 18px; padding: 20px; }
+        .banner-top-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+        .banner-panel,
+        .banner-preview-panel {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        }
+        .banner-panel { padding: 20px; }
+        .banner-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .banner-panel-head h2 { margin: 0; color: #172335; font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+        .banner-panel-head p { margin: 4px 0 0; color: #64748b; font-size: 13px; font-weight: 700; }
+        .banner-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .banner-field { display: grid; gap: 7px; }
+        .banner-field.full { grid-column: 1 / -1; }
+        .banner-field label { color: #334155; font-size: 13px; font-weight: 900; }
+        .banner-field small { color: #64748b; font-size: 12px; font-weight: 700; line-height: 1.45; }
+        .banner-field input,
+        .banner-field textarea,
+        .banner-field select {
+            width: 100%;
+            min-height: 44px;
+            border: 1px solid #dbe2ea;
+            border-radius: 8px;
+            padding: 9px 12px;
+            color: #172335;
+            background: #fff;
+            font: inherit;
+            font-weight: 800;
+        }
+        .banner-field textarea { min-height: 88px; resize: vertical; }
+        .banner-field input:focus,
+        .banner-field textarea:focus,
+        .banner-field select:focus { border-color: #e9151f; box-shadow: 0 0 0 3px rgba(233, 21, 31, 0.12); outline: 0; }
+        .banner-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+        .banner-actions button,
+        .banner-actions a,
+        .banner-row-actions button {
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-radius: 8px;
+            padding: 0 13px;
+            font-weight: 900;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .banner-primary { border: 0; color: #fff; background: #e9151f; }
+        .banner-primary:hover { background: #bd0f18; }
+        .banner-secondary { border: 1px solid #dbe2ea; color: #334155; background: #fff; }
+        .banner-secondary:hover { color: #e9151f; border-color: #fecdd3; background: #fff1f2; }
+        .banner-preview-panel { overflow: hidden; }
+        .banner-preview-image {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            display: grid;
+            place-items: center;
+            color: #94a3b8;
+            background: #f8fafc;
+            overflow: hidden;
+        }
+        .banner-preview-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .banner-preview-copy { display: grid; gap: 6px; padding: 16px; }
+        .banner-preview-copy span { width: fit-content; border-radius: 999px; padding: 4px 10px; color: #bd0f18; background: #fff1f2; font-size: 12px; font-weight: 900; }
+        .banner-preview-copy strong { color: #172335; font-size: 18px; font-weight: 900; line-height: 1.35; }
+        .banner-preview-copy small { color: #64748b; font-size: 13px; font-weight: 700; line-height: 1.45; }
+        .banner-table-panel { padding: 18px; }
+        .banner-thumb { width: 112px; height: 64px; border-radius: 8px; object-fit: cover; background: #f1f5f9; }
+        .banner-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 900; }
+        .banner-status.active { color: #166534; background: #dcfce7; }
+        .banner-status.inactive { color: #991b1b; background: #fee2e2; }
+        .banner-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .banner-row-actions button { border: 1px solid #dbe2ea; color: #334155; background: #fff; }
+        .banner-row-actions button:hover { color: #e9151f; border-color: #fecdd3; background: #fff1f2; }
+        .empty-state { min-height: 150px; display: grid; place-items: center; gap: 8px; padding: 24px; color: #64748b; text-align: center; }
+        .empty-state i { color: #e9151f; font-size: 28px; }
+        .empty-state strong { color: #172335; font-size: 16px; font-weight: 900; }
+        .empty-state span { font-size: 13px; font-weight: 700; }
+        @media (max-width: 1100px) {
+            .banner-top-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 720px) {
+            .banner-form-grid { grid-template-columns: 1fr; }
+            .banner-actions { flex-direction: column-reverse; align-items: stretch; }
+        }
+    </style>
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="banners">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav" aria-label="ផ្ទាំងគ្រប់គ្រង">
+                <a href="/dashboard"><i class="fas fa-gauge-high" aria-hidden="true"></i> ផ្ទាំងគ្រប់គ្រង</a>
+                <a href="/dashboard/food-analysis"><i class="fas fa-chart-pie" aria-hidden="true"></i> វិភាគមុខម្ហូប</a>
+                <a href="/dashboard/reports"><i class="fas fa-chart-line" aria-hidden="true"></i> របាយការណ៍</a>
+                <a href="/dashboard/foods"><i class="fas fa-burger" aria-hidden="true"></i> គ្រប់គ្រងមុខម្ហូប</a>
+                <a href="/dashboard/foods/categories"><i class="fas fa-tags" aria-hidden="true"></i> ប្រភេទម្ហូប</a>
+                <a href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i> ការបញ្ជាទិញ</a>
+                <a href="/dashboard/coupons"><i class="fas fa-ticket" aria-hidden="true"></i> Promo Code / Coupon</a>
+                <a class="active" href="/dashboard/banners"><i class="fas fa-images" aria-hidden="true"></i> Banner / Slider</a>
+                <a href="/"><i class="fas fa-house" aria-hidden="true"></i> មើលគេហទំព័រ</a>
+            </nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">Marketing · Homepage Slider</span>
+                    <h1>Banner / Slider Management</h1>
+                    <p>Upload promotion banners, set active dates, and link customers to discounted food or campaign pages.</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-images" aria-hidden="true"></i><span>Banner</span></div>
+            </header>
+
+            <section class="dashboard-section active banner-page">
+                <div class="banner-top-grid">
+                    <section class="banner-panel">
+                        <div class="banner-panel-head">
+                            <div>
+                                <h2 id="bannerFormTitle"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Create Banner</h2>
+                                <p>Recommended image size: 1600 x 700px or wider.</p>
+                            </div>
+                            <a class="banner-secondary" href="/dashboard"><i class="fas fa-arrow-left" aria-hidden="true"></i> Dashboard</a>
+                        </div>
+
+                        <form id="bannerForm" autocomplete="off">
+                            <input name="banner_id" type="hidden">
+                            <input name="image_url" type="hidden">
+                            <div class="banner-form-grid">
+                                <div class="banner-field">
+                                    <label for="bannerTitle">Title</label>
+                                    <input id="bannerTitle" name="title" type="text" maxlength="90" required placeholder="Weekend Burger Deal">
+                                </div>
+                                <div class="banner-field">
+                                    <label for="bannerStatus">Status</label>
+                                    <select id="bannerStatus" name="status">
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="banner-field full">
+                                    <label for="bannerSubtitle">Subtitle</label>
+                                    <textarea id="bannerSubtitle" name="subtitle" maxlength="180" placeholder="Hot meals, quick delivery, limited time offer."></textarea>
+                                </div>
+                                <div class="banner-field">
+                                    <label for="bannerImage">Upload Image</label>
+                                    <input id="bannerImage" name="image_file" type="file" accept="image/*">
+                                    <small>Leave empty when editing if you want to keep the current image.</small>
+                                </div>
+                                <div class="banner-field">
+                                    <label for="bannerFood">Link to Food</label>
+                                    <select id="bannerFood" name="food_id">
+                                        <option value="">No food link</option>
+                                    </select>
+                                    <small>If URL is empty, this links to the selected food detail page.</small>
+                                </div>
+                                <div class="banner-field">
+                                    <label for="bannerLink">Custom Link</label>
+                                    <input id="bannerLink" name="link_url" type="text" placeholder="/dashboard/coupons or /food-detail.html?id=...">
+                                </div>
+                                <div class="banner-field">
+                                    <label for="bannerOrder">Sort Order</label>
+                                    <input id="bannerOrder" name="sort_order" type="number" min="0" step="1" value="0">
+                                </div>
+                                <div class="banner-field">
+                                    <label for="bannerStart">Start Date</label>
+                                    <input id="bannerStart" name="start_date" type="date">
+                                </div>
+                                <div class="banner-field">
+                                    <label for="bannerEnd">End Date</label>
+                                    <input id="bannerEnd" name="end_date" type="date">
+                                </div>
+                            </div>
+                            <div class="banner-actions">
+                                <button id="bannerResetBtn" class="banner-secondary" type="button"><i class="fas fa-rotate-left" aria-hidden="true"></i> Clear</button>
+                                <button id="bannerSubmitBtn" class="banner-primary" type="submit"><i class="fas fa-save" aria-hidden="true"></i> Save Banner</button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <aside class="banner-preview-panel">
+                        <div id="bannerPreviewImage" class="banner-preview-image">
+                            <i class="fas fa-image" aria-hidden="true"></i>
+                        </div>
+                        <div class="banner-preview-copy">
+                            <span>Live preview</span>
+                            <strong id="bannerPreviewTitle">Promotion title</strong>
+                            <small id="bannerPreviewSubtitle">Subtitle will appear here before the banner is shown on the homepage.</small>
+                        </div>
+                    </aside>
+                </div>
+
+                <section class="banner-panel banner-table-panel">
+                    <div class="banner-panel-head">
+                        <div>
+                            <h2><i class="fas fa-list" aria-hidden="true"></i> Homepage Banners</h2>
+                            <p>Active banners appear on the customer homepage in date and sort order.</p>
+                        </div>
+                        <span class="badge" id="bannerCountBadge">0 banners</span>
+                    </div>
+                    <div id="bannerTable" class="data-table"></div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
+    <script src="/static/js/dashboard/banners.js?v=banners-1"></script>
+</body>
+</html>

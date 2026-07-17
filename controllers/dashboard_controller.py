@@ -1,0 +1,23 @@
+from __future__ import annotations
+
+from fastapi.responses import FileResponse, HTMLResponse
+
+from config import ADMIN_TEMPLATES_DIR
+
+
+NO_CACHE_HEADERS = {
+    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+
+
+def dashboard_page(filename: str):
+    path = ADMIN_TEMPLATES_DIR / filename
+    if path.exists():
+        return FileResponse(str(path), headers=NO_CACHE_HEADERS)
+    return HTMLResponse(
+        f"<h1>templates/admin/{filename} not found</h1>",
+        status_code=404,
+        headers=NO_CACHE_HEADERS,
+    )

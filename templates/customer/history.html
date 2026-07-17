@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order History - storfoode</title>
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=banners-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .page-header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(420px, 520px);
+            gap: 1rem;
+            align-items: center;
+            padding: 1.35rem 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .customer-shell {
+            width: 1650px;
+            max-width: calc(100% - 32px);
+            margin: 0 auto;
+        }
+
+        .store-main {
+            max-width: none;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .page-header h1 {
+            margin: 0 0 0.5rem;
+            font-size: 1.8rem;
+            line-height: 1.2;
+        }
+
+        .page-header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.98rem;
+        }
+
+        .history-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .history-search-field {
+            min-height: 46px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0 0.8rem;
+            color: #64748b;
+            background: #fff;
+        }
+
+        .history-search-field input {
+            width: 100%;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font: inherit;
+        }
+
+        .history-clear-btn {
+            min-height: 46px;
+            border: 1px solid #fecdd3;
+            border-radius: 8px;
+            padding: 0 0.85rem;
+            color: #e9151f;
+            background: #fff1f2;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .history-summary {
+            margin: 0 0 0.8rem;
+            color: #64748b;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .history-list {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .history-list .empty {
+            min-height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 36px 28px;
+            color: #64748b;
+            background: #fff;
+            font-size: 1.02rem;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .history-order-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1rem 1.1rem;
+            background: #fff;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+        }
+
+        .history-order-head,
+        .history-order-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.8rem;
+        }
+
+        .history-order-code {
+            margin: 0;
+            color: #1e293b;
+            font-size: 1rem;
+            line-height: 1.2;
+        }
+
+        .history-order-date {
+            margin: 0.25rem 0 0;
+            color: #64748b;
+            font-size: 0.82rem;
+        }
+
+        .history-order-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+            margin: 0.75rem 0;
+        }
+
+        .history-order-meta div {
+            min-height: 44px;
+            display: grid;
+            align-content: center;
+            gap: 0.15rem;
+            border-radius: 8px;
+            padding: 0.5rem 0.65rem;
+            background: #f8fafc;
+        }
+
+        .history-order-meta span {
+            color: #64748b;
+            font-size: 0.74rem;
+            font-weight: 800;
+        }
+
+        .history-order-meta strong {
+            min-width: 0;
+            overflow: hidden;
+            color: #334155;
+            font-size: 0.88rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .history-total {
+            color: #e9151f;
+            font-size: 1.05rem;
+            font-weight: 900;
+        }
+
+        .history-track-link {
+            min-height: 34px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            border-radius: 8px;
+            padding: 0 0.8rem;
+            color: #fff;
+            background: #e9151f;
+            text-decoration: none;
+            font-size: 0.86rem;
+            font-weight: 900;
+        }
+
+        .history-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.45rem;
+        }
+
+        .history-action-btn {
+            min-height: 34px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0 0.7rem;
+            color: #334155;
+            background: #fff;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .history-action-btn:hover {
+            color: #e9151f;
+            border-color: #fecdd3;
+            background: #fff1f2;
+        }
+
+        .history-action-btn.danger {
+            color: #dc2626;
+            border-color: #fecaca;
+            background: #fff7f7;
+        }
+
+        .history-detail-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.52);
+        }
+
+        .history-detail-modal[hidden] {
+            display: none;
+        }
+
+        .history-detail-card {
+            width: min(720px, 100%);
+            max-height: 88vh;
+            overflow: auto;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
+        }
+
+        .history-detail-head,
+        .history-detail-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .history-detail-foot {
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 0;
+        }
+
+        .history-detail-body {
+            display: grid;
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .history-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .history-detail-grid div,
+        .history-detail-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.7rem;
+            background: #f8fafc;
+        }
+
+        .history-detail-grid span,
+        .history-detail-item span {
+            display: block;
+            color: #64748b;
+            font-size: 0.75rem;
+            font-weight: 900;
+        }
+
+        .history-detail-grid strong,
+        .history-detail-item strong {
+            color: #1e293b;
+        }
+
+        .history-detail-items {
+            display: grid;
+            gap: 0.55rem;
+        }
+
+        .history-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            padding-top: 0.9rem;
+        }
+
+        .history-page-btn {
+            min-width: 36px;
+            height: 36px;
+            display: inline-grid;
+            place-items: center;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            color: #334155;
+            background: #fff;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .history-page-btn:hover {
+            color: #e9151f;
+            border-color: #fecdd3;
+            background: #fff1f2;
+        }
+
+        .history-page-btn.active {
+            color: #fff;
+            border-color: #e9151f;
+            background: #e9151f;
+        }
+
+        .history-page-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .history-page-status {
+            width: 100%;
+            color: #64748b;
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        @media (max-width: 760px) {
+            .customer-shell {
+                width: min(100% - 24px, 1570px);
+            }
+
+            .page-header,
+            .history-order-meta {
+                grid-template-columns: 1fr;
+            }
+
+            .history-toolbar,
+            .history-order-head,
+            .history-order-foot {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .history-detail-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .history-actions {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body class="customer-body">
+    <!-- Top Promo Bar -->
+    <div class="promo-bar">
+        <span><i class="fas fa-truck"></i> ដឹកជញ្ជូនឥតគិតថ្លៃ ចាប់ពី 3 មុខឡើងទៅ</span>
+        <span>ស្វាគមន៍មកកាន់ storfoode <i class="fas fa-chevron-down"></i></span>
+        <span>ភាសា: ខ្មែរ | USD $ <i class="fas fa-chevron-down"></i></span>
+    </div>
+
+    <!-- Main Header -->
+    <header class="store-header">
+        <div class="header-left">
+            <a class="store-logo" href="/" aria-label="storfoode home">
+                <i class="fas fa-shopping-cart"></i>
+                <span>
+                    <strong>storfoode</strong>
+                    <small>Online Ordering</small>
+                </span>
+            </a>
+        </div>
+
+        <div class="header-center">
+            <div class="search-box">
+                <input type="search" placeholder="ស្វែងរកម្ហូប...">
+                <button class="search-btn"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <a class="icon-btn location-btn" href="https://www.google.com/maps?q=Phnom%20Penh%20Cambodia" target="_blank" rel="noopener" title="ទីតាំង storfoode">
+                <i class="fas fa-map-location-dot"></i>
+            </a>
+            <div class="user-menu" id="userActions">
+                <i class="fas fa-user-circle"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <button class="nav-menu-btn"><i class="fas fa-bars"></i> ប្រភេទផលិតផល</button>
+        <a href="/#" class="nav-item"><i class="fas fa-home"></i> ដើម</a>
+        <div class="nav-actions">
+            <a href="/#favorites" class="nav-item nav-action-item"><i class="fas fa-heart"></i> ចំណូលចិត្ត</a>
+            <a href="/checkout.html" class="nav-item nav-action-item"><i class="fas fa-shopping-cart"></i> កន្ត្រក <span class="cart-count" id="cartCount">0</span></a>
+            <a href="/?offer=promo" class="nav-item nav-action-item"><i class="fas fa-fire"></i> ប្រូម៉ូសិន 0-50%</a>
+            <a href="/?offer=special" class="nav-item nav-action-item"><i class="fas fa-tags"></i> ការផ្តល់ជូនពិសេស 50-100%</a>
+            <a href="/history.html" class="nav-item nav-action-item active"><i class="fas fa-history"></i> ប្រវត្តិ</a>
+            <a href="/contact.html" class="nav-item nav-action-item"><i class="fas fa-phone"></i> ទាក់ទងយើងខ្ញុំ</a>
+        </div>
+        <span class="nav-spacer"></span>
+        <span class="hot-deal"><i class="fas fa-fire"></i> HOT! សង្ឃឹម ឲ្យមាន</span>
+    </nav>
+
+    <div class="customer-shell">
+        <main class="store-main">
+            <div class="page-header">
+                <div>
+                    <h1>ប្រវត្តិការបញ្ជាទិញ</h1>
+                    <p>មើលប្រវត្តិការបញ្ជាទិញ ស្ថានភាព ទីតាំង និងវិក្កយបត្ររបស់អ្នក។</p>
+                </div>
+                <div class="history-toolbar">
+                    <label class="history-search-field" for="historySearchInput">
+                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                        <input id="historySearchInput" type="search" placeholder="ស្វែងរកលេខ Order, status, ទីតាំង...">
+                    </label>
+                    <button id="clearHistorySearch" class="history-clear-btn" type="button">សម្អាត</button>
+                </div>
+            </div>
+
+            <section>
+                <p id="historySummary" class="history-summary"></p>
+                <div id="orderList" class="order-list history-list">
+                    <div class="empty">Loading your orders...</div>
+                </div>
+            </section>
+        </main>
+
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <div id="historyOrderModal" class="history-detail-modal" hidden>
+        <article class="history-detail-card" role="dialog" aria-modal="true" aria-labelledby="historyOrderModalTitle">
+            <div class="history-detail-head">
+                <div>
+                    <h2 id="historyOrderModalTitle" style="margin:0;">ព័ត៌មាន Order</h2>
+                    <p id="historyOrderModalSubtitle" style="margin:4px 0 0; color:#64748b;"></p>
+                </div>
+                <button class="history-action-btn" type="button" data-close-history-modal>
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                    បិទ
+                </button>
+            </div>
+            <div id="historyOrderModalBody" class="history-detail-body"></div>
+            <div class="history-detail-foot">
+                <button class="history-action-btn" type="button" data-close-history-modal>បិទ</button>
+                <button id="historyModalPrintBtn" class="history-action-btn" type="button">
+                    <i class="fas fa-print" aria-hidden="true"></i>
+                    Print invoice
+                </button>
+            </div>
+        </article>
+    </div>
+
+    <script src="/static/js/customer/app.js?v=banners-1"></script>
+    <script>
+        const HISTORY_PAGE_SIZE = 5;
+        let historyPage = 1;
+        let historyQuery = "";
+
+        function normalizedHistoryText(value) {
+            return String(value || "").trim().toLowerCase();
+        }
+
+        function orderSearchText(order) {
+            return normalizedHistoryText([
+                order.order_code,
+                order.status,
+                order.order_type,
+                order.payment_method,
+                order.payment_status,
+                order.address,
+                order.total,
+                order.created_at,
+            ].join(" "));
+        }
+
+        function filteredHistoryOrders() {
+            const query = normalizedHistoryText(historyQuery);
+            const orders = state.orders || [];
+            if (!query) return orders;
+            return orders.filter((order) => orderSearchText(order).includes(query));
+        }
+
+        function historyTotalPages(totalItems) {
+            return Math.max(1, Math.ceil(totalItems / HISTORY_PAGE_SIZE));
+        }
+
+        function clampHistoryPage(page, totalPages) {
+            return Math.min(Math.max(Number(page) || 1, 1), totalPages);
+        }
+
+        function historyPageNumbers(totalPages, currentPage) {
+            if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
+            const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+            if (currentPage <= 3) [2, 3, 4].forEach((page) => pages.add(page));
+            if (currentPage >= totalPages - 2) [totalPages - 3, totalPages - 2, totalPages - 1].forEach((page) => pages.add(page));
+            return Array.from(pages).filter((page) => page >= 1 && page <= totalPages).sort((a, b) => a - b);
+        }
+
+        function renderHistoryPagination(totalPages, currentPage, totalItems) {
+            if (totalPages <= 1) return "";
+            const pages = historyPageNumbers(totalPages, currentPage);
+            let lastPage = 0;
+            const pageButtons = pages.map((page) => {
+                const gap = page - lastPage > 1 ? `<span class="history-page-btn" aria-hidden="true">...</span>` : "";
+                lastPage = page;
+                return `${gap}<button class="history-page-btn ${page === currentPage ? "active" : ""}" type="button" data-history-page="${page}" ${page === currentPage ? 'aria-current="page"' : ""}>${page}</button>`;
+            }).join("");
+            const start = (currentPage - 1) * HISTORY_PAGE_SIZE + 1;
+            const end = Math.min(currentPage * HISTORY_PAGE_SIZE, totalItems);
+            return `
+                <nav class="history-pagination" aria-label="Order history pages">
+                    <button class="history-page-btn" type="button" data-history-page="${currentPage - 1}" ${currentPage <= 1 ? "disabled" : ""}>មុន</button>
+                    ${pageButtons}
+                    <button class="history-page-btn" type="button" data-history-page="${currentPage + 1}" ${currentPage >= totalPages ? "disabled" : ""}>បន្ទាប់</button>
+                    <span class="history-page-status">បង្ហាញ ${start}-${end} ក្នុងចំណោម ${totalItems} orders</span>
+                </nav>
+            `;
+        }
+
+        function renderHistoryEmpty(message) {
+            return `<div class="empty" style="text-align:center; padding:28px; color:#64748b; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1;">${escapeHtml(message)}</div>`;
+        }
+
+        function historyOrderId(order) {
+            return order.id || order._id || "";
+        }
+
+        function historyOrderById(orderId) {
+            return (state.orders || []).find((order) => String(historyOrderId(order)) === String(orderId));
+        }
+
+        function canCancelHistoryOrder(order) {
+            return String(order.status || "") === "Pending";
+        }
+
+        function canReviewHistoryOrder(order) {
+            return ["Delivered", "Completed"].includes(String(order.status || ""));
+        }
+
+        function historyOrderItems(order) {
+            return Array.isArray(order.items) ? order.items : [];
+        }
+
+        function historyItemLine(item) {
+            const subtotal = Number(item.subtotal || Number(item.price || 0) * Number(item.qty || 0));
+            return `
+                <div class="history-detail-item">
+                    <span>${escapeHtml(item.food_name || "Food item")}</span>
+                    <strong>${money(item.price)} x ${Number(item.qty || 0)} = ${money(subtotal)}</strong>
+                </div>
+            `;
+        }
+
+        function printInvoiceHtml(order) {
+            const items = historyOrderItems(order);
+            return `
+                <!doctype html>
+                <html>
+                <head>
+                    <meta charset="utf-8">
+                    <title>Invoice ${escapeHtml(order.order_code || "")}</title>
+                    <style>
+                        @import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700;900&display=swap');
+                        body { font-family: 'Battambang', sans-serif; color: #172335; padding: 28px; }
+                        h1 { margin: 0 0 8px; }
+                        .muted { color: #64748b; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+                        th, td { border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+                        th { background: #f8fafc; }
+                        .total { font-size: 20px; font-weight: 800; text-align: right; }
+                        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 18px; margin-top: 18px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>storfoode Invoice</h1>
+                    <p class="muted">Order ${escapeHtml(order.order_code || "-")}</p>
+                    <div class="grid">
+                        <div><strong>Customer:</strong> ${escapeHtml(order.customer_name || "-")}</div>
+                        <div><strong>Phone:</strong> ${escapeHtml(order.phone || order.customer_phone || "-")}</div>
+                        <div><strong>Email:</strong> ${escapeHtml(order.email || order.customer_email || "-")}</div>
+                        <div><strong>Status:</strong> ${escapeHtml(order.status || "-")}</div>
+                        <div><strong>Payment:</strong> ${escapeHtml(order.payment_method || "-")} / ${escapeHtml(order.payment_status || "-")}</div>
+                        <div><strong>Date:</strong> ${escapeHtml(order.created_at || "-")}</div>
+                    </div>
+                    <p><strong>Address:</strong> ${escapeHtml(order.address || "-")}</p>
+                    <table>
+                        <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+                        <tbody>
+                            ${items.map((item) => `
+                                <tr>
+                                    <td>${escapeHtml(item.food_name || "Food item")}</td>
+                                    <td>${Number(item.qty || 0)}</td>
+                                    <td>${money(item.price)}</td>
+                                    <td>${money(item.subtotal || Number(item.price || 0) * Number(item.qty || 0))}</td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                    <p class="total">Total: ${money(order.total)}</p>
+                </body>
+                </html>
+            `;
+        }
+
+        function printHistoryInvoice(orderId) {
+            const order = historyOrderById(orderId);
+            if (!order) return;
+            const printWindow = window.open("", "_blank", "width=900,height=700");
+            if (!printWindow) {
+                toast("Browser បានបិទ popup។ សូមអនុញ្ញាត popup ដើម្បី print invoice។");
+                return;
+            }
+            printWindow.document.open();
+            printWindow.document.write(printInvoiceHtml(order));
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+        }
+
+        function renderHistoryDetail(order) {
+            const orderId = historyOrderId(order);
+            const items = historyOrderItems(order);
+            document.querySelector("#historyOrderModalTitle").textContent = `Order ${order.order_code || orderId}`;
+            document.querySelector("#historyOrderModalSubtitle").textContent = `${order.status || "-"} â€¢ ${money(order.total)}`;
+            document.querySelector("#historyModalPrintBtn").dataset.printInvoice = orderId;
+            document.querySelector("#historyOrderModalBody").innerHTML = `
+                <div class="history-detail-grid">
+                    <div><span>ឈ្មោះ</span><strong>${escapeHtml(order.customer_name || "-")}</strong></div>
+                    <div><span>ទូរស័ព្ទ</span><strong>${escapeHtml(order.phone || order.customer_phone || "-")}</strong></div>
+                    <div><span>Email</span><strong>${escapeHtml(order.email || order.customer_email || "-")}</strong></div>
+                    <div><span>Payment</span><strong>${escapeHtml(order.payment_method || "-")} / ${escapeHtml(order.payment_status || "-")}</strong></div>
+                    <div><span>ប្រភេទ</span><strong>${escapeHtml(order.order_type || "-")}</strong></div>
+                    <div><span>សរុប</span><strong>${money(order.total)}</strong></div>
+                </div>
+                <div class="history-detail-grid">
+                    <div><span>ទីតាំង</span><strong>${escapeHtml(order.address || "-")}</strong></div>
+                    <div><span>Map</span><strong>${order.delivery_map_url ? `<a href="${escapeHtml(order.delivery_map_url)}" target="_blank" rel="noopener">បើក Map</a>` : "-"}</strong></div>
+                </div>
+                <div>
+                    <h3 style="margin:0 0 0.6rem;">មុខម្ហូប</h3>
+                    <div class="history-detail-items">
+                        ${items.length ? items.map(historyItemLine).join("") : `<div class="empty">មិនមាន item detail ទេ</div>`}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function openHistoryOrderDetail(orderId) {
+            let order = historyOrderById(orderId);
+            try {
+                const data = await api(`/orders/${encodeURIComponent(orderId)}`);
+                order = data.order;
+                const index = (state.orders || []).findIndex((row) => String(historyOrderId(row)) === String(orderId));
+                if (index >= 0) state.orders[index] = order;
+            } catch (error) {
+                if (!order) {
+                    toast(error.message);
+                    return;
+                }
+            }
+            renderHistoryDetail(order);
+            document.querySelector("#historyOrderModal").hidden = false;
+        }
+
+        function closeHistoryOrderDetail() {
+            document.querySelector("#historyOrderModal").hidden = true;
+        }
+
+        async function reorderHistoryOrder(orderId) {
+            const order = historyOrderById(orderId);
+            if (!order) return;
+            if (!state.foods.length) await loadMenu();
+
+            let added = 0;
+            const skipped = [];
+            historyOrderItems(order).forEach((item) => {
+                const food = state.foods.find((row) => String(row.id) === String(item.food_id));
+                if (!food || Number(food.stock || 0) <= 0) {
+                    skipped.push(item.food_name || "Food item");
+                    return;
+                }
+                const existing = state.cart.find((cartItem) => String(cartItem.food_id) === String(food.id));
+                const requestedQty = Math.max(Number(item.qty || 1), 1);
+                const currentQty = existing ? Number(existing.qty || 0) : 0;
+                const availableQty = Math.max(Number(food.stock || 0) - currentQty, 0);
+                const qty = Math.min(requestedQty, availableQty);
+                if (qty <= 0) {
+                    skipped.push(food.name);
+                    return;
+                }
+                if (existing) {
+                    existing.qty += qty;
+                    existing.stock = Number(food.stock || existing.stock || qty);
+                } else {
+                    state.cart.push({
+                        food_id: food.id,
+                        food_name: food.name,
+                        price: Number(food.price),
+                        image: food.image,
+                        stock: Number(food.stock),
+                        qty,
+                    });
+                }
+                added += qty;
+            });
+
+            if (!added) {
+                toast("Order នេះមិនអាចបញ្ជាទិញម្ដងទៀតបានទេ។");
+                return;
+            }
+            saveCart();
+            const warning = skipped.length ? ` (${skipped.length} មិនអាចបន្ថែម)` : "";
+            toast(`បានបន្ថែម ${added} មុខទៅកន្ត្រក${warning}`);
+            window.setTimeout(() => { window.location.href = "/checkout.html"; }, 450);
+        }
+
+        async function cancelHistoryOrder(orderId) {
+            const order = historyOrderById(orderId);
+            if (!order || !canCancelHistoryOrder(order)) return;
+            if (!window.confirm(`Cancel order ${order.order_code || orderId}?`)) return;
+            try {
+                await api(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: "PATCH" });
+                await Promise.all([loadMenu(), loadUserHistory()]);
+                toast("បាន cancel order ជោគជ័យ");
+            } catch (error) {
+                toast(error.message);
+            }
+        }
+
+        function renderHistoryOrder(order) {
+            const date = new Date(order.created_at);
+            const dateStr = Number.isNaN(date.getTime()) ? "-" : date.toLocaleString("km-KH");
+            const orderId = historyOrderId(order);
+            const address = order.address || "-";
+            return `
+                <article class="history-order-card">
+                    <div class="history-order-head">
+                        <div>
+                            <h3 class="history-order-code"><i class="fas fa-receipt" style="color:#e9151f;" aria-hidden="true"></i> ${escapeHtml(order.order_code || "-")}</h3>
+                            <p class="history-order-date"><i class="far fa-clock" aria-hidden="true"></i> ${escapeHtml(dateStr)}</p>
+                        </div>
+                        <span class="badge ${statusClass(order.status)}">${escapeHtml(order.status || "-")}</span>
+                    </div>
+
+                    <div class="history-order-meta">
+                        <div><span>ប្រភេទ</span><strong>${escapeHtml(order.order_type || "-")}</strong></div>
+                        <div><span>ទូទាត់</span><strong>${escapeHtml(order.payment_method || "Cash")} / ${escapeHtml(order.payment_status || "Pending")}</strong></div>
+                        <div><span>ទីតាំង</span><strong title="${escapeHtml(address)}">${escapeHtml(address)}</strong></div>
+                        <div><span>លេខ Order</span><strong>${escapeHtml(order.order_code || "-")}</strong></div>
+                    </div>
+
+                    <div class="history-order-foot">
+                        <strong class="history-total">${money(order.total)}</strong>
+                        <div class="history-actions">
+                            <button class="history-action-btn" type="button" data-order-detail="${escapeHtml(orderId)}"><i class="fas fa-circle-info" aria-hidden="true"></i> លម្អិត</button>
+                            <button class="history-action-btn" type="button" data-reorder="${escapeHtml(orderId)}"><i class="fas fa-rotate-left" aria-hidden="true"></i> ទិញម្ដងទៀត</button>
+                            ${canCancelHistoryOrder(order) ? `<button class="history-action-btn danger" type="button" data-cancel-order="${escapeHtml(orderId)}"><i class="fas fa-ban" aria-hidden="true"></i> Cancel</button>` : ""}
+                            <button class="history-action-btn" type="button" data-print-invoice="${escapeHtml(orderId)}"><i class="fas fa-print" aria-hidden="true"></i> Invoice</button>
+                            ${canReviewHistoryOrder(order) ? `<a class="history-action-btn" href="/review.html?order_id=${encodeURIComponent(orderId)}"><i class="fas fa-star" aria-hidden="true"></i> Rating</a>` : ""}
+                            <a class="history-track-link" href="/payment-success.html?order_id=${encodeURIComponent(orderId)}"><i class="fas fa-location-dot" aria-hidden="true"></i> តាមដាន</a>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderUserOrders() {
+            const node = document.querySelector("#orderList");
+            const summary = document.querySelector("#historySummary");
+            const allOrders = state.orders || [];
+            if (!allOrders.length) {
+                if (summary) summary.textContent = "";
+                node.innerHTML = renderHistoryEmpty("អ្នកមិនទាន់មានប្រវត្តិការបញ្ជាទិញនៅឡើយទេ។");
+                return;
+            }
+            const filteredOrders = filteredHistoryOrders();
+            if (!filteredOrders.length) {
+                if (summary) summary.textContent = `រកឃើញ 0 ក្នុងចំណោម ${allOrders.length} orders`;
+                node.innerHTML = renderHistoryEmpty("រកមិនឃើញប្រវត្តិដែលត្រូវនឹងការស្វែងរក។");
+                return;
+            }
+            const totalPages = historyTotalPages(filteredOrders.length);
+            historyPage = clampHistoryPage(historyPage, totalPages);
+            const startIndex = (historyPage - 1) * HISTORY_PAGE_SIZE;
+            const visibleOrders = filteredOrders.slice(startIndex, startIndex + HISTORY_PAGE_SIZE);
+            if (summary) {
+                summary.textContent = `រកឃើញ ${filteredOrders.length} ក្នុងចំណោម ${allOrders.length} orders`;
+            }
+            node.innerHTML = `
+                ${visibleOrders.map(renderHistoryOrder).join("")}
+                ${renderHistoryPagination(totalPages, historyPage, filteredOrders.length)}
+            `;
+        }
+
+        async function loadUserHistory() {
+            if (!state.user) {
+                window.location.href = "/login";
+                return;
+            }
+
+            try {
+                if (!state.foods.length) await loadMenu();
+                const data = await api(`/orders/user/${state.user.id}`);
+                state.orders = data.orders;
+                historyPage = 1;
+                renderUserOrders();
+            } catch (error) {
+                toast(error.message);
+                document.querySelector("#orderList").innerHTML = `<div class="empty">Could not load order history.</div>`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            accountLabel();
+            saveCart();
+            saveFavorites();
+            document.querySelector("#historySearchInput")?.addEventListener("input", (event) => {
+                historyQuery = event.target.value;
+                historyPage = 1;
+                renderUserOrders();
+            });
+            document.querySelector("#clearHistorySearch")?.addEventListener("click", () => {
+                const input = document.querySelector("#historySearchInput");
+                if (input) input.value = "";
+                historyQuery = "";
+                historyPage = 1;
+                renderUserOrders();
+            });
+            document.querySelector("#orderList")?.addEventListener("click", (event) => {
+                const pageButton = event.target.closest("[data-history-page]");
+                if (pageButton) {
+                    if (pageButton.disabled) return;
+                    historyPage = Number(pageButton.dataset.historyPage) || 1;
+                    renderUserOrders();
+                    document.querySelector("#orderList")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    return;
+                }
+
+                const detailButton = event.target.closest("[data-order-detail]");
+                if (detailButton) {
+                    openHistoryOrderDetail(detailButton.dataset.orderDetail);
+                    return;
+                }
+
+                const reorderButton = event.target.closest("[data-reorder]");
+                if (reorderButton) {
+                    reorderHistoryOrder(reorderButton.dataset.reorder);
+                    return;
+                }
+
+                const cancelButton = event.target.closest("[data-cancel-order]");
+                if (cancelButton) {
+                    cancelHistoryOrder(cancelButton.dataset.cancelOrder);
+                    return;
+                }
+
+                const printButton = event.target.closest("[data-print-invoice]");
+                if (printButton) {
+                    printHistoryInvoice(printButton.dataset.printInvoice);
+                }
+            });
+            document.querySelector("#historyOrderModal")?.addEventListener("click", (event) => {
+                if (event.target.id === "historyOrderModal" || event.target.closest("[data-close-history-modal]")) {
+                    closeHistoryOrderDetail();
+                    return;
+                }
+                const printButton = event.target.closest("[data-print-invoice]");
+                if (printButton) printHistoryInvoice(printButton.dataset.printInvoice);
+            });
+            document.querySelector("#historyModalPrintBtn")?.addEventListener("click", (event) => {
+                const orderId = event.currentTarget.dataset.printInvoice;
+                if (orderId) printHistoryInvoice(orderId);
+            });
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape") closeHistoryOrderDetail();
+            });
+            loadUserHistory();
+        });
+    </script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+</body>
+
+</html>

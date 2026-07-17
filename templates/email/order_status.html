@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Status Update</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700;900&display=swap');
+        body { font-family: 'Battambang', sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        .header { font-size: 24px; font-weight: bold; color: #007bff; text-align: center; }
+        .status { font-size: 20px; font-weight: bold; text-align: center; margin: 20px 0; padding: 10px; background-color: #e7f3ff; border-radius: 5px; }
+        .details { margin-top: 20px; }
+        .details p { margin: 5px 0; }
+        .thank-you-message { margin-top: 25px; text-align: center; font-style: italic; color: #555; }
+        .thank-you-message p { margin: 4px 0; }
+        .review-section { margin-top: 25px; text-align: center; padding-top: 20px; border-top: 1px solid #eee; }
+        .review-button { display: inline-block; padding: 10px 20px; margin-top: 10px; background-color: #007bff; color: #fff; text-decoration: none; border-radius: 5px; }
+        .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #777; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">ការអាប់ដេតស្ថានភាពការបញ្ជាទិញ</div>
+        <p>សួស្តី {{ customer_name or 'អតិថិជន' }},</p>
+        <div class="status">
+            {{ status_label }}
+        </div>
+        <div class="details">
+            <p><strong>លេខកូដបញ្ជាទិញ:</strong> {{ order_code }}</p>
+            <p><strong>សរុបតម្លៃ:</strong> ${{ "%.2f"|format(total) }}</p>
+        </div>
+        <div class="thank-you-message">
+            <p>សូមអរគុណសម្រាប់ការទិញទំនិញពីហាងយើងខ្ញុំ។</p>
+            <p>យើងខ្ញុំសង្ឃឹមថាអ្នកនឹងរីករាយជាមួយអាហាររបស់អ្នក!</p>
+        </div>
+        <div class="review-section">
+            <p>តើអ្នកពេញចិត្តនឹងសេវាកម្មរបស់យើងដែរឬទេ? សូមចំណាយពេលបន្តិចដើម្បីផ្តល់មតិយោបល់។</p>
+            <a href="http://127.0.0.1:8001/review.html?order_id={{ order_id }}" class="review-button">ផ្តល់មតិយោបល់</a>
+        </div>
+        <div class="footer">
+            <p>អរគុណសម្រាប់ការប្រើប្រាស់ {{ app_name or 'storfoode' }}។</p>
+        </div>
+    </div>
+</body>
+</html>
