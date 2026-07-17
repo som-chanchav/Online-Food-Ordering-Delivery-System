@@ -1870,8 +1870,22 @@ function renderDeliveryDetailPage(pageKey = deliveryPageKey()) {
         setDeliveryPanels(
             title,
             table(["លេខ Order", "អតិថិជន", "ទីតាំង User", "រូប", "ថ្ងៃបញ្ចប់"], deliveryCompletedRows(completed)),
+            "សង្ខេប",
+            summaryTable,
+            "",
+            ""
+        );
+        return;
+    }
+
+    if (pageKey === "completed" || pageKey === "history") {
+        const title = pageKey === "completed" ? "ដឹករួច" : "ប្រវត្តិដឹក";
+        setHeader("អ្នកដឹកជញ្ជូន", "មើល Order ដែលបានដឹកជូនរួច។", title);
+        setDeliveryPanels(
+            title,
+            table(["លេខ Order", "អតិថិជន", "ទីតាំង User", "រូប", "ថ្ងៃបញ្ចប់"], deliveryCompletedRows(completed)),
             "ចំណូល",
-            driverEarningsOverviewHtml(completed),
+            summaryTable,
             "សង្ខេប",
             summaryTable
         );
@@ -1882,7 +1896,7 @@ function renderDeliveryDetailPage(pageKey = deliveryPageKey()) {
         setHeader("អ្នកដឹកជញ្ជូន", "មើលចំណូលប៉ាន់ស្មានពី Order ដែលបានបញ្ចប់។", "ចំណូល");
         setDeliveryPanels(
             "ចំណូល",
-            earningsTable,
+            driverEarningsOverviewHtml(completed),
             "ប្រវត្តិដឹក",
             table(["លេខ Order", "អតិថិជន", "ទីតាំង User", "រូប", "ថ្ងៃបញ្ចប់"], deliveryCompletedRows(completed)),
             "សង្ខេប",
