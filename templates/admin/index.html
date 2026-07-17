@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ផ្ទាំងគ្រប់គ្រង Admin - GROUP3</title>
-    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=withdrawal-requests-1">
     <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=settings-audit-1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -41,6 +41,19 @@
         .quick-actions-list { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
         .quick-action-item { grid-template-columns:auto minmax(0, 1fr); }
         .quick-action-item i { width:34px; height:34px; display:grid; place-items:center; border-radius:8px; color:#ffffff; background:#e9151f; }
+        .withdrawal-requests-panel { grid-column:1 / -1; }
+        .withdrawal-table-wrap { overflow:auto; }
+        .withdrawal-table { width:100%; border-collapse:collapse; min-width:820px; }
+        .withdrawal-table th,
+        .withdrawal-table td { border-bottom:1px solid #eef2f7; padding:10px 8px; text-align:left; vertical-align:top; font-size:13px; }
+        .withdrawal-table th { color:#475569; background:#f8fafc; font-weight:900; }
+        .withdrawal-table td strong { color:#172335; font-weight:900; }
+        .withdrawal-table td span { color:#64748b; font-size:12px; font-weight:700; }
+        .withdrawal-actions { display:flex; flex-wrap:wrap; gap:6px; }
+        .withdrawal-decision-btn { min-height:34px; border:0; border-radius:8px; padding:0 11px; color:#fff; font-weight:900; cursor:pointer; }
+        .withdrawal-decision-btn.approve { background:#16a34a; }
+        .withdrawal-decision-btn.reject { background:#dc2626; }
+        .withdrawal-decision-btn:disabled { opacity:.62; cursor:wait; }
         .dashboard-empty-state { min-height:120px; display:grid; place-items:center; gap:6px; border:1px dashed #cbd5e1; border-radius:8px; padding:18px; color:#64748b; text-align:center; }
         .dashboard-empty-state strong { color:#172335; }
         .system-module-card { text-decoration:none; color:inherit; }
@@ -158,6 +171,8 @@
                         <i class="fas fa-ticket" aria-hidden="true"></i> Create Promo Code</a>
                     <a class="status-btn secondary" href="/dashboard/banners" style="display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-images" aria-hidden="true"></i> Banner / Slider</a>
+                    <a class="status-btn secondary" href="#withdrawalRequestsPanel" style="display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-money-bill-transfer" aria-hidden="true"></i> Withdrawal Requests</a>
                 </div>
 
                 <div id="roleStats" class="role-stat-grid" style="margin-bottom:24px;"></div>
@@ -198,6 +213,16 @@
                             <a class="quick-action-item" href="/dashboard/orders"><i class="fas fa-clipboard-list" aria-hidden="true"></i><span><strong>Pending orders</strong><span>Review live orders</span></span></a>
                             <a class="quick-action-item" href="/api/reports/sales/export/excel?period=daily"><i class="fas fa-file-excel" aria-hidden="true"></i><span><strong>Export report</strong><span>Download daily Excel</span></span></a>
                         </div>
+                    </section>
+
+                    <section class="overview-panel withdrawal-requests-panel" id="withdrawalRequestsPanel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-money-bill-transfer" style="color:#16a34a;" aria-hidden="true"></i> Withdrawal Requests</h2>
+                            <button id="refreshWithdrawalsBtn" class="status-btn secondary" style="font-size:12px;" type="button">
+                                <i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh
+                            </button>
+                        </div>
+                        <div id="withdrawalRequestsTable"></div>
                     </section>
                 </div>
 
@@ -265,8 +290,8 @@
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
-    <script src="/static/js/dashboard/overview.js?v=settings-hidden-1"></script>
+    <script src="/static/js/dashboard/shared.js?v=withdrawal-requests-1"></script>
+    <script src="/static/js/dashboard/overview.js?v=withdrawal-requests-1"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const loc = window.location.pathname;
@@ -288,8 +313,6 @@
     </script>
 </body>
 </html>
-
-
 
 
 

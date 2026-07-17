@@ -13,6 +13,7 @@ const state = {
     summary: null,
     driverWallet: null,
     driverWalletTransactions: [],
+    driverWithdrawalRequests: [],
     cart: JSON.parse(localStorage.getItem("of_cart") || "[]"),
     favorites: JSON.parse(localStorage.getItem("of_favorites") || "[]").map(String),
 };
@@ -137,6 +138,10 @@ async function api(path, options = {}) {
 
 function money(value) {
     return `$${Number(value || 0).toFixed(2)}`;
+}
+
+function roundMoney(value) {
+    return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
 }
 
 function numberLabel(value) {
@@ -1525,6 +1530,18 @@ function driverWalletBalance() {
     return Math.max(Number(state.user?.wallet_balance || 0), 0);
 }
 
+function driverPendingWithdrawals() {
+    return (state.driverWithdrawalRequests || []).filter((request) => String(request.status || "") === "Pending");
+}
+
+function driverPendingWithdrawalTotal() {
+    return roundMoney(driverPendingWithdrawals().reduce((sum, request) => sum + Number(request.amount || 0), 0));
+}
+
+function driverAvailableWithdrawalBalance() {
+    return roundMoney(Math.max(driverWalletBalance() - driverPendingWithdrawalTotal(), 0));
+}
+
 function driverCompletedEarningSummary(completed = deliveryCompletedOrders()) {
     return completed.reduce((summary, order) => {
         const deliveryFee = Math.max(Number(order.delivery_fee || 0), 0);
@@ -1554,12 +1571,12 @@ function driverWalletHistoryHtml(limit = 6) {
 }
 
 function driverCashoutFormHtml() {
-    const balance = driverWalletBalance();
+    const balance = driverAvailableWithdrawalBalance();
     const disabled = balance <= 0 ? "disabled" : "";
     return `
         <form class="driver-cashout-form" data-driver-cashout>
             <div class="driver-cashout-head">
-                <strong><i class="fas fa-money-bill-transfer" aria-hidden="true"></i> Request ABA Cash-out</strong>
+                <strong><i class="fas fa-money-bill-transfer" aria-hidden="true"></i> Request Withdrawal</strong>
                 <span>Available ${money(balance)}</span>
             </div>
             <div class="driver-cashout-grid">
@@ -1568,12 +1585,16 @@ function driverCashoutFormHtml() {
                     <input name="amount" type="number" min="0.01" max="${balance.toFixed(2)}" step="0.01" placeholder="0.00" ${disabled} required>
                 </label>
                 <label>
-                    ABA name
-                    <input name="aba_account_name" type="text" maxlength="100" placeholder="Account name" ${disabled}>
+                    Bank / E-Wallet
+                    <input name="bank_name" type="text" maxlength="80" placeholder="ABA, Wing, TrueMoney..." ${disabled} required>
                 </label>
                 <label>
-                    ABA number
-                    <input name="aba_account_number" type="text" maxlength="60" placeholder="Account number" ${disabled}>
+                    Account name
+                    <input name="account_name" type="text" maxlength="100" placeholder="Account name" ${disabled}>
+                </label>
+                <label>
+                    Account number
+                    <input name="account_number" type="text" maxlength="60" placeholder="Account number" ${disabled} required>
                 </label>
                 <label>
                     Note
@@ -1581,10 +1602,26 @@ function driverCashoutFormHtml() {
                 </label>
             </div>
             <button class="role-status-btn" type="submit" ${disabled}>
-                <i class="fas fa-paper-plane" aria-hidden="true"></i> Submit cash-out
+                <i class="fas fa-paper-plane" aria-hidden="true"></i> Request Withdrawal
             </button>
         </form>
     `;
+}
+
+function driverWithdrawalRequestsHtml(limit = 8) {
+    const requests = (state.driverWithdrawalRequests || []).slice(0, limit);
+    if (!requests.length) return `<div class="role-empty">No withdrawal requests yet.</div>`;
+    return table(["Date", "Bank / E-Wallet", "Amount", "Status"], requests.map((request) => `
+        <tr>
+            <td>${formatDate(request.created_at || request.requested_at)}</td>
+            <td>
+                <strong>${escapeHtml(request.bank_name || "Bank / E-Wallet")}</strong>
+                <br><span>${escapeHtml(request.account_number || request.aba_account_number || "-")}</span>
+            </td>
+            <td>${money(request.amount)}</td>
+            <td><span class="badge ${statusClass(request.status)}">${escapeHtml(request.status || "Pending")}</span></td>
+        </tr>
+    `));
 }
 
 function driverEarningsOverviewHtml(completed = deliveryCompletedOrders()) {
@@ -1592,8 +1629,16 @@ function driverEarningsOverviewHtml(completed = deliveryCompletedOrders()) {
     return `
         <div class="driver-wallet-grid">
             <article>
-                <span>Available Wallet</span>
+                <span>Wallet Balance</span>
                 <strong>${money(driverWalletBalance())}</strong>
+            </article>
+            <article>
+                <span>Pending Withdrawal</span>
+                <strong>${money(driverPendingWithdrawalTotal())}</strong>
+            </article>
+            <article>
+                <span>Available Balance</span>
+                <strong>${money(driverAvailableWithdrawalBalance())}</strong>
             </article>
             <article>
                 <span>Delivery Fees</span>
@@ -1611,6 +1656,8 @@ function driverEarningsOverviewHtml(completed = deliveryCompletedOrders()) {
         ${driverCashoutFormHtml()}
         <h3 class="driver-wallet-title">Wallet history</h3>
         ${driverWalletHistoryHtml()}
+        <h3 class="driver-wallet-title">Withdrawal requests</h3>
+        ${driverWithdrawalRequestsHtml()}
     `;
 }
 
@@ -2246,9 +2293,14 @@ async function loadData() {
     state.summary = summary.summary || { total_customers: 0 };
     if (roleDashboardType() === "Delivery" && roleNotificationUserId()) {
         try {
-            const walletData = await api(`/users/${encodeURIComponent(roleNotificationUserId())}/wallet`);
+            const driverId = roleNotificationUserId();
+            const [walletData, withdrawalData] = await Promise.all([
+                api(`/users/${encodeURIComponent(driverId)}/wallet`),
+                api(`/users/driver/cashout-requests?user_id=${encodeURIComponent(driverId)}`).catch(() => ({ requests: [] })),
+            ]);
             state.driverWallet = walletData.wallet || null;
             state.driverWalletTransactions = walletData.transactions || [];
+            state.driverWithdrawalRequests = withdrawalData.requests || [];
             if (state.user && state.driverWallet) {
                 state.user.wallet_balance = Number(state.driverWallet.balance || 0);
                 localStorage.setItem("of_user", JSON.stringify(state.user));
@@ -2256,6 +2308,7 @@ async function loadData() {
         } catch (error) {
             state.driverWallet = null;
             state.driverWalletTransactions = [];
+            state.driverWithdrawalRequests = [];
         }
     }
 }
@@ -2278,7 +2331,7 @@ window.requestDriverPayout = async function() {
             })
         });
         roleToast(response.message);
-        state.user.wallet_balance = Number(response.wallet_balance ?? (state.user.wallet_balance || 0) - amount);
+        state.user.wallet_balance = Number(response.wallet_balance ?? state.user.wallet_balance ?? 0);
         localStorage.setItem("of_user", JSON.stringify(state.user));
         await loadData();
         renderDashboard(); // Re-render to update wallet balance in UI
@@ -2292,8 +2345,9 @@ async function submitDriverCashout(form) {
     const payload = {
         user_id: roleNotificationUserId(),
         amount: Number(form.amount?.value || 0),
-        aba_account_name: String(form.aba_account_name?.value || "").trim(),
-        aba_account_number: String(form.aba_account_number?.value || "").trim(),
+        bank_name: String(form.bank_name?.value || "").trim(),
+        account_name: String(form.account_name?.value || "").trim(),
+        account_number: String(form.account_number?.value || "").trim(),
         note: String(form.note?.value || "").trim(),
     };
     if (!payload.user_id || !Number.isFinite(payload.amount) || payload.amount <= 0) {
@@ -2301,7 +2355,7 @@ async function submitDriverCashout(form) {
         return;
     }
     const button = form.querySelector("button[type='submit']");
-    const originalText = button?.textContent || "Submit cash-out";
+    const originalText = button?.textContent || "Request Withdrawal";
     if (button) {
         button.disabled = true;
         button.textContent = "Submitting...";

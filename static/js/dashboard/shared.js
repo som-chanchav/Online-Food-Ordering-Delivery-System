@@ -6,7 +6,7 @@ const API = "/api";
 const state = {
     user: JSON.parse(localStorage.getItem("of_user") || "null"),
     categories: [], foods: [], orders: [], coupons: [], banners: [], reviews: [],
-    notifications: [], expenses: [], restaurants: [], drivers: [],
+    notifications: [], expenses: [], restaurants: [], drivers: [], payoutRequests: [],
     sales: [], bestSelling: [], finance: null, reportOverview: null, settings: null, reportPeriod: "daily",
 };
 
@@ -1199,8 +1199,11 @@ async function loadDashboardData() {
         api("/reports/finance").catch(() => ({ finance: null })),
         api("/reports/overview").catch(() => ({ overview: null })),
         api("/settings/public").catch(() => ({ settings: null })),
+        dashboardUserRole() === "admin"
+            ? api("/users/driver/cashout-requests").catch(() => ({ requests: [] }))
+            : Promise.resolve({ requests: [] }),
     ];
-    const [categories, foods, orders, coupons, reviews, notifications, expenses, restaurants, drivers, sales, bestSelling, finance, reportOverview, settings] = await Promise.all(promises);
+    const [categories, foods, orders, coupons, reviews, notifications, expenses, restaurants, drivers, sales, bestSelling, finance, reportOverview, settings, payoutRequests] = await Promise.all(promises);
     state.categories = categories.categories || [];
     state.foods = foods.foods || [];
     state.orders = orders.orders || [];
@@ -1215,6 +1218,7 @@ async function loadDashboardData() {
     state.finance = finance.finance || null;
     state.reportOverview = reportOverview.overview || null;
     state.settings = settings.settings || null;
+    state.payoutRequests = payoutRequests.requests || [];
     syncDashboardRealtimeAlerts();
     startDashboardRealtimeAlerts();
 }

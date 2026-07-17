@@ -144,6 +144,14 @@ function delayedOrders() {
     });
 }
 
+function payoutRequestStatus(request) {
+    return String(request.status || "Pending");
+}
+
+function pendingWithdrawalRequests() {
+    return (state.payoutRequests || []).filter((request) => payoutRequestStatus(request) === "Pending");
+}
+
 function reviewRating(review) {
     const rating = Number(review.rating);
     return Number.isFinite(rating) ? rating : null;
@@ -185,6 +193,7 @@ function dashboardMetrics() {
         availableDrivers: state.drivers.filter((driver) => String(driver.current_status || driver.status || "").toLowerCase() === "available").length,
         pendingPayments: activeOrders.filter((order) => String(order.payment_status || "").toLowerCase() === "pending").length,
         pendingOrders: activeOrders.filter((order) => order.status === "Pending").length,
+        pendingWithdrawals: pendingWithdrawalRequests().length,
         completedOrders: activeOrders.filter(isCompletedOrder).length,
         cancelledOrders,
         lowStockFoods: lowStockFoods(),
@@ -377,6 +386,13 @@ function renderActionNeededPanel() {
             value: m.lowStockFoods.length,
             icon: "fa-box-open",
             href: "/dashboard/foods",
+        },
+        {
+            title: "Pending withdrawals",
+            note: "Delivery riders waiting for cash-out approval",
+            value: m.pendingWithdrawals,
+            icon: "fa-money-bill-transfer",
+            href: "#withdrawalRequestsPanel",
         },
         {
             title: "Complaints / low ratings",
@@ -600,6 +616,76 @@ function renderNewOrdersTable() {
     `;
 }
 
+function renderWithdrawalRequestsPanel() {
+    const node = document.querySelector("#withdrawalRequestsTable");
+    if (!node) return;
+
+    const requests = [...(state.payoutRequests || [])]
+        .sort((left, right) => {
+            const leftPending = payoutRequestStatus(left) === "Pending" ? 0 : 1;
+            const rightPending = payoutRequestStatus(right) === "Pending" ? 0 : 1;
+            if (leftPending !== rightPending) return leftPending - rightPending;
+            return String(right.created_at || "").localeCompare(String(left.created_at || ""));
+        })
+        .slice(0, 12);
+
+    if (!requests.length) {
+        node.innerHTML = `
+            <div class="dashboard-empty-state">
+                <strong>No withdrawal requests</strong>
+                <span>Delivery rider cash-out requests will appear here.</span>
+            </div>
+        `;
+        return;
+    }
+
+    node.innerHTML = `
+        <div class="withdrawal-table-wrap">
+            <table class="withdrawal-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Delivery Rider</th>
+                        <th>Bank / E-Wallet</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${requests.map((request) => {
+                        const status = payoutRequestStatus(request);
+                        const isPending = status === "Pending";
+                        return `
+                            <tr>
+                                <td>${formatOrderDate(request.created_at || request.requested_at)}</td>
+                                <td>
+                                    <strong>${escapeHtml(request.driver_name || "Delivery Rider")}</strong>
+                                    <br><span>${escapeHtml(request.driver_email || request.driver_id || "-")}</span>
+                                </td>
+                                <td>
+                                    <strong>${escapeHtml(request.bank_name || "Bank / E-Wallet")}</strong>
+                                    <br><span>${escapeHtml(request.account_number || request.aba_account_number || "-")}</span>
+                                </td>
+                                <td><strong>${money(request.amount)}</strong></td>
+                                <td><span class="badge ${statusClass(status)}">${escapeHtml(status)}</span></td>
+                                <td>
+                                    ${isPending ? `
+                                        <div class="withdrawal-actions">
+                                            <button class="withdrawal-decision-btn approve" type="button" data-withdrawal-action="approve" data-request-id="${escapeHtml(request.id)}">Approve</button>
+                                            <button class="withdrawal-decision-btn reject" type="button" data-withdrawal-action="reject" data-request-id="${escapeHtml(request.id)}">Reject</button>
+                                        </div>
+                                    ` : `<span>${escapeHtml(request.admin_note || request.completed_at || request.rejected_at || "-")}</span>`}
+                                </td>
+                            </tr>
+                        `;
+                    }).join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
 function renderSystemModules() {
     const node = document.querySelector("#systemModuleGrid");
     if (!node) return;
@@ -637,7 +723,37 @@ function renderDashboardOverview() {
     renderSystemModules();
     renderOrderPipeline();
     renderNewOrdersTable();
+    renderWithdrawalRequestsPanel();
     window.setTimeout(refreshScrollControls, 120);
+}
+
+async function handleWithdrawalDecision(button) {
+    const requestId = button?.dataset.requestId;
+    const action = button?.dataset.withdrawalAction;
+    if (!requestId || !["approve", "reject"].includes(action)) return;
+
+    const note = action === "reject" ? prompt("Reason for rejecting this withdrawal request:") || "" : "";
+    const originalText = button.textContent;
+    document.querySelectorAll(`[data-request-id="${CSS.escape(requestId)}"]`).forEach((node) => {
+        node.disabled = true;
+    });
+    button.textContent = action === "approve" ? "Approving..." : "Rejecting...";
+
+    try {
+        const response = await api(`/users/driver/cashout-requests/${encodeURIComponent(requestId)}/${action}`, {
+            method: "PATCH",
+            body: JSON.stringify({ note }),
+        });
+        toast(response.message || "Withdrawal request updated");
+        await loadDashboardData();
+        renderDashboardOverview();
+    } catch (error) {
+        toast(error.message);
+        document.querySelectorAll(`[data-request-id="${CSS.escape(requestId)}"]`).forEach((node) => {
+            node.disabled = false;
+        });
+        button.textContent = originalText;
+    }
 }
 
 function setupDashboardScrollControls() {
@@ -705,6 +821,19 @@ async function initOverview() {
         await loadDashboardData();
         renderDashboardOverview();
         toast("Dashboard refreshed");
+    });
+
+    document.querySelector("#refreshWithdrawalsBtn")?.addEventListener("click", async () => {
+        await loadDashboardData();
+        renderWithdrawalRequestsPanel();
+        renderActionNeededPanel();
+        toast("Withdrawal requests refreshed");
+    });
+
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-withdrawal-action]");
+        if (!button) return;
+        handleWithdrawalDecision(button);
     });
 
     try {
