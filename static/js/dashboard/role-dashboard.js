@@ -1553,17 +1553,51 @@ function driverCompletedEarningSummary(completed = deliveryCompletedOrders()) {
     }, { deliveryFee: 0, tips: 0, total: 0 });
 }
 
+function driverWalletDescriptionKhmer(item = {}) {
+    const type = String(item.type || item.transaction_type || "");
+    const points = Number(item.points || 0);
+    const labels = {
+        driver_tip: "លុយធីបពីអតិថិជន",
+        driver_delivery_fee: "ថ្លៃដឹកជញ្ជូន",
+        driver_withdrawal_completed: "ដកប្រាក់បានជោគជ័យ",
+        points_earned: points ? `បាន ${Math.abs(points)} ពិន្ទុពីការបញ្ជាទិញ` : "បានពិន្ទុពីការបញ្ជាទិញ",
+        points_redeemed: "ប្ដូរពិន្ទុទៅកាបូបប្រាក់",
+        referral_points: "ពិន្ទុណែនាំមិត្តភក្ដិ",
+        top_up: "បញ្ចូលលុយកាបូបប្រាក់",
+        free_delivery_pass: "ទិញកញ្ចប់ដឹកជញ្ជូនឥតគិតថ្លៃ",
+        wallet_payment: "ទូទាត់ដោយកាបូបប្រាក់",
+        wallet_refund: "បង្វិលប្រាក់ចូលកាបូប",
+    };
+    return labels[type] || item.description || "កាបូបប្រាក់";
+}
+
+function driverWithdrawalStatusKhmer(status) {
+    const labels = {
+        Pending: "កំពុងរង់ចាំ",
+        Completed: "បានបញ្ចប់",
+        Rejected: "បានបដិសេធ",
+    };
+    return labels[status] || status || "-";
+}
+
+function formatKhmerDate(value) {
+    if (!value) return "-";
+    const date = new Date(String(value).replace(" ", "T"));
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleDateString("km-KH", { year: "numeric", month: "short", day: "numeric" });
+}
+
 function driverWalletHistoryHtml(limit = 6) {
     const transactions = (state.driverWalletTransactions || []).slice(0, limit);
-    if (!transactions.length) return `<div class="role-empty">No wallet history yet.</div>`;
-    return table(["Date", "Type", "Amount"], transactions.map((item) => {
+    if (!transactions.length) return `<div class="role-empty">មិនទាន់មានប្រវត្តិកាបូបប្រាក់។</div>`;
+    return table(["កាលបរិច្ឆេទ", "ប្រភេទ", "ចំនួន"], transactions.map((item) => {
         const amount = Number(item.amount || 0);
         const points = Number(item.points || 0);
-        const value = points ? `${points > 0 ? "+" : ""}${points} pts` : `${amount >= 0 ? "+" : ""}${money(amount)}`;
+        const value = points ? `${points > 0 ? "+" : ""}${points} ពិន្ទុ` : `${amount >= 0 ? "+" : ""}${money(amount)}`;
         return `
             <tr>
-                <td>${formatDate(item.created_at)}</td>
-                <td><strong>${escapeHtml(item.description || item.type || item.transaction_type || "Wallet")}</strong></td>
+                <td>${formatKhmerDate(item.created_at)}</td>
+                <td><strong>${escapeHtml(driverWalletDescriptionKhmer(item))}</strong></td>
                 <td>${escapeHtml(value)}</td>
             </tr>
         `;
@@ -1576,33 +1610,33 @@ function driverCashoutFormHtml() {
     return `
         <form class="driver-cashout-form" data-driver-cashout>
             <div class="driver-cashout-head">
-                <strong><i class="fas fa-money-bill-transfer" aria-hidden="true"></i> Request Withdrawal</strong>
-                <span>Available ${money(balance)}</span>
+                <strong><i class="fas fa-money-bill-transfer" aria-hidden="true"></i> ស្នើសុំដកប្រាក់</strong>
+                <span>អាចដកបាន ${money(balance)}</span>
             </div>
             <div class="driver-cashout-grid">
                 <label>
-                    Amount
+                    ចំនួនទឹកប្រាក់
                     <input name="amount" type="number" min="0.01" max="${balance.toFixed(2)}" step="0.01" placeholder="0.00" ${disabled} required>
                 </label>
                 <label>
-                    Bank / E-Wallet
+                    ធនាគារ / កាបូបឌីជីថល
                     <input name="bank_name" type="text" maxlength="80" placeholder="ABA, Wing, TrueMoney..." ${disabled} required>
                 </label>
                 <label>
-                    Account name
-                    <input name="account_name" type="text" maxlength="100" placeholder="Account name" ${disabled}>
+                    ឈ្មោះគណនី
+                    <input name="account_name" type="text" maxlength="100" placeholder="ឈ្មោះគណនី" ${disabled}>
                 </label>
                 <label>
-                    Account number
-                    <input name="account_number" type="text" maxlength="60" placeholder="Account number" ${disabled} required>
+                    លេខគណនី
+                    <input name="account_number" type="text" maxlength="60" placeholder="លេខគណនី" ${disabled} required>
                 </label>
                 <label>
-                    Note
-                    <input name="note" type="text" maxlength="240" placeholder="Optional" ${disabled}>
+                    កំណត់ចំណាំ
+                    <input name="note" type="text" maxlength="240" placeholder="បំពេញបន្ថែម ប្រសិនបើមាន" ${disabled}>
                 </label>
             </div>
             <button class="role-status-btn" type="submit" ${disabled}>
-                <i class="fas fa-paper-plane" aria-hidden="true"></i> Request Withdrawal
+                <i class="fas fa-paper-plane" aria-hidden="true"></i> ស្នើសុំដកប្រាក់
             </button>
         </form>
     `;
@@ -1610,16 +1644,16 @@ function driverCashoutFormHtml() {
 
 function driverWithdrawalRequestsHtml(limit = 8) {
     const requests = (state.driverWithdrawalRequests || []).slice(0, limit);
-    if (!requests.length) return `<div class="role-empty">No withdrawal requests yet.</div>`;
-    return table(["Date", "Bank / E-Wallet", "Amount", "Status"], requests.map((request) => `
+    if (!requests.length) return `<div class="role-empty">មិនទាន់មានសំណើដកប្រាក់។</div>`;
+    return table(["កាលបរិច្ឆេទ", "ធនាគារ / កាបូបឌីជីថល", "ចំនួន", "ស្ថានភាព"], requests.map((request) => `
         <tr>
-            <td>${formatDate(request.created_at || request.requested_at)}</td>
+            <td>${formatKhmerDate(request.created_at || request.requested_at)}</td>
             <td>
-                <strong>${escapeHtml(request.bank_name || "Bank / E-Wallet")}</strong>
+                <strong>${escapeHtml(request.bank_name || "ធនាគារ / កាបូបឌីជីថល")}</strong>
                 <br><span>${escapeHtml(request.account_number || request.aba_account_number || "-")}</span>
             </td>
             <td>${money(request.amount)}</td>
-            <td><span class="badge ${statusClass(request.status)}">${escapeHtml(request.status || "Pending")}</span></td>
+            <td><span class="badge ${statusClass(request.status)}">${escapeHtml(driverWithdrawalStatusKhmer(request.status || "Pending"))}</span></td>
         </tr>
     `));
 }
@@ -1629,34 +1663,30 @@ function driverEarningsOverviewHtml(completed = deliveryCompletedOrders()) {
     return `
         <div class="driver-wallet-grid">
             <article>
-                <span>Wallet Balance</span>
+                <span>សមតុល្យកាបូបប្រាក់</span>
                 <strong>${money(driverWalletBalance())}</strong>
             </article>
             <article>
-                <span>Pending Withdrawal</span>
-                <strong>${money(driverPendingWithdrawalTotal())}</strong>
-            </article>
-            <article>
-                <span>Available Balance</span>
+                <span>ប្រាក់អាចដកបាន</span>
                 <strong>${money(driverAvailableWithdrawalBalance())}</strong>
             </article>
             <article>
-                <span>Delivery Fees</span>
+                <span>ថ្លៃដឹកបានទទួល</span>
                 <strong>${money(summary.deliveryFee)}</strong>
             </article>
             <article>
-                <span>Tips</span>
+                <span>លុយធីប</span>
                 <strong>${money(summary.tips)}</strong>
             </article>
             <article>
-                <span>Completed Earnings</span>
+                <span>ចំណូលសរុប</span>
                 <strong>${money(summary.total)}</strong>
             </article>
         </div>
         ${driverCashoutFormHtml()}
-        <h3 class="driver-wallet-title">Wallet history</h3>
+        <h3 class="driver-wallet-title">ប្រវត្តិកាបូបប្រាក់</h3>
         ${driverWalletHistoryHtml()}
-        <h3 class="driver-wallet-title">Withdrawal requests</h3>
+        <h3 class="driver-wallet-title">ប្រវត្តិសំណើដកប្រាក់</h3>
         ${driverWithdrawalRequestsHtml()}
     `;
 }
@@ -1888,6 +1918,37 @@ function renderDeliveryDetailPage(pageKey = deliveryPageKey()) {
             summaryTable,
             "សង្ខេប",
             summaryTable
+        );
+        return;
+    }
+
+    if (pageKey === "earnings") {
+        const earningsSummaryTableKh = table(["ចំណុច", "ចំនួន"], [
+            `<tr><td>ការបញ្ជាទិញអាចយកបាន</td><td>${numberLabel(available.length)}</td></tr>`,
+            `<tr><td>ការបញ្ជាទិញរបស់ខ្ញុំ</td><td>${numberLabel(assigned.length)}</td></tr>`,
+            `<tr><td>បានដឹករួច</td><td>${numberLabel(completed.length)}</td></tr>`,
+        ]);
+        setHeader("អ្នកដឹកជញ្ជូន", "មើលចំណូល និងស្នើសុំដកប្រាក់។", "ចំណូល");
+        setDeliveryPanels(
+            "ចំណូល",
+            driverEarningsOverviewHtml(completed),
+            "សង្ខេប",
+            earningsSummaryTableKh,
+            "",
+            ""
+        );
+        return;
+    }
+
+    if (pageKey === "earnings") {
+        setHeader("អ្នកដឹកជញ្ជូន", "មើលចំណូល និងស្នើសុំដកប្រាក់។", "ចំណូល");
+        setDeliveryPanels(
+            "ចំណូល",
+            driverEarningsOverviewHtml(completed),
+            "សង្ខេប",
+            summaryTable,
+            "",
+            ""
         );
         return;
     }
@@ -2365,21 +2426,21 @@ async function submitDriverCashout(form) {
         note: String(form.note?.value || "").trim(),
     };
     if (!payload.user_id || !Number.isFinite(payload.amount) || payload.amount <= 0) {
-        roleToast("Invalid cash-out amount.");
+        roleToast("ចំនួនទឹកប្រាក់មិនត្រឹមត្រូវ។");
         return;
     }
     const button = form.querySelector("button[type='submit']");
-    const originalText = button?.textContent || "Request Withdrawal";
+    const originalText = button?.textContent || "ស្នើសុំដកប្រាក់";
     if (button) {
         button.disabled = true;
-        button.textContent = "Submitting...";
+        button.textContent = "កំពុងផ្ញើ...";
     }
     try {
         const response = await api("/users/driver/cashout", {
             method: "POST",
             body: JSON.stringify(payload),
         });
-        roleToast(response.message || "Cash-out request submitted.");
+        roleToast("បានផ្ញើសំណើដកប្រាក់រួចហើយ។ សូមរង់ចាំ Admin អនុម័ត។");
         form.reset();
         if (state.user) {
             state.user.wallet_balance = Number(response.wallet_balance ?? state.user.wallet_balance ?? 0);
