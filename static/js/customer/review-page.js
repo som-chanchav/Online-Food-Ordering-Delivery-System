@@ -134,7 +134,7 @@ function handleStarClick(event) {
 }
 
 function canReviewOrder(order) {
-    return ["Delivered", "Completed"].includes(String(order?.status || ""));
+    return ["Arrived", "Delivered", "Completed"].includes(String(order?.status || ""));
 }
 
 async function initReviewPage() {

@@ -1,3 +1,31 @@
+@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700;900&display=swap');
+
+.dashboard-body,
+.dashboard-body button,
+.dashboard-body input,
+.dashboard-body textarea,
+.dashboard-body select,
+.dashboard-body option,
+.dashboard-body label,
+.dashboard-body h1,
+.dashboard-body h2,
+.dashboard-body h3,
+.dashboard-body h4,
+.dashboard-body h5,
+.dashboard-body h6,
+.dashboard-body p,
+.dashboard-body a,
+.dashboard-body span,
+.dashboard-body strong,
+.dashboard-body small,
+.dashboard-body table,
+.dashboard-body th,
+.dashboard-body td,
+.dashboard-body li {
+    font-family: 'Battambang', sans-serif !important;
+    letter-spacing: 0 !important;
+}
+
 .dashboard-body {
     background: #eef2f1;
 }

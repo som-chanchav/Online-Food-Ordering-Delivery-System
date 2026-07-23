@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import secrets
 from datetime import datetime, timedelta
@@ -402,8 +403,9 @@ def _get_google_redirect_uri(request: Request) -> str:
 
 
 @router.get("/google")
-def google_login(request: Request):
+def google_login(request: Request, platform: str | None = None):
     redirect_uri = _get_google_redirect_uri(request)
+    is_mobile = str(platform or "").strip().lower() in {"mobile", "app", "flutter"}
     params = {
         "response_type": "code",
         "client_id": GOOGLE_CLIENT_ID,
@@ -412,14 +414,27 @@ def google_login(request: Request):
         "access_type": "offline",
         "prompt": "consent select_account",
     }
+    if is_mobile:
+        params["state"] = "mobile"
     google_auth_url = f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}"
     return RedirectResponse(url=google_auth_url)
 
 
 @router.get("/google/callback")
-async def google_callback(request: Request, code: str | None = None):
+async def google_callback(
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+):
+    is_mobile = str(state or "").strip().lower() == "mobile"
+
+    def auth_redirect(params: dict[str, str]) -> RedirectResponse:
+        if is_mobile:
+            return RedirectResponse(url=f"storfoode://auth/google?{urlencode(params)}")
+        return RedirectResponse(url=f"/static/google_callback.html?{urlencode(params)}")
+
     if not code:
-        return RedirectResponse(url="/login?error=google_auth_cancelled")
+        return auth_redirect({"error": "google_auth_cancelled"})
 
     try:
         token_url = "https://oauth2.googleapis.com/token"
@@ -462,12 +477,11 @@ async def google_callback(request: Request, code: str | None = None):
         user = db.users.find_one({"_id": user["_id"]}) or user
         user = _ensure_referral_code(db, user)
         safe_user = _public_user(user)
-        user_param = urlencode({"user": str(safe_user).replace("'", '"')})
-        return RedirectResponse(url=f"/login?{user_param}")
+        return auth_redirect({"user": json.dumps(safe_user)})
     except Exception as e:
         message = str(e)
         if "Token used too early" in message or "token used too early" in message.lower():
-            return RedirectResponse(url="/login?error=google_clock_skew")
+            return auth_redirect({"error": "google_clock_skew"})
         raise HTTPException(status_code=400, detail=f"Google login failed: {message}") from e
 
 

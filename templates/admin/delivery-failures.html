@@ -4,23 +4,452 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Delivery Failures - GROUP3 Admin</title>
-    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=delivery-policy-2">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=delivery-flow-1">
     <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=khmer-font-3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        .failure-page-section { padding: 20px; }
-        .failure-panel { border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; background: #fff; box-shadow: 0 8px 22px rgba(28,35,45,.08); }
-        .failure-panel .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
-        .failure-panel h2 { margin: 0; color: #172335; font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
-        .failure-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-        .failure-summary-card { border: 1px solid #fee2e2; border-radius: 8px; padding: 14px; background: #fff7f7; }
-        .failure-summary-card span { display: block; color: #64748b; font-size: 12px; font-weight: 900; }
-        .failure-summary-card strong { display: block; margin-top: 4px; color: #bd0f18; font-size: 24px; font-weight: 900; }
-        .failure-log-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-        .failure-log-list li { color: #475569; font-size: 12px; font-weight: 800; }
-        .failure-action-note { min-width: 160px; display: grid; gap: 6px; color: #475569; font-size: 12px; font-weight: 800; }
-        .failure-action-note strong { color: #0f172a; }
-        @media (max-width: 900px) { .failure-summary-grid { grid-template-columns: 1fr; } }
+        .delivery-failure-page {
+            display: grid;
+            gap: 16px;
+            padding: 20px;
+        }
+
+        .failure-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .failure-summary-card,
+        .failure-panel {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 10px 26px rgba(28, 35, 45, 0.08);
+        }
+
+        .failure-summary-card {
+            position: relative;
+            overflow: hidden;
+            min-height: 104px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 42px;
+            align-items: start;
+            gap: 10px;
+            padding: 16px;
+        }
+
+        .failure-summary-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: 3px;
+            background: #e9151f;
+        }
+
+        .failure-summary-card[data-tone="orange"]::before { background: #f59e0b; }
+        .failure-summary-card[data-tone="blue"]::before { background: #2563eb; }
+        .failure-summary-card[data-tone="green"]::before { background: #16a34a; }
+
+        .failure-summary-card span {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.35;
+        }
+
+        .failure-summary-card strong {
+            display: block;
+            margin-top: 8px;
+            color: #172335;
+            font-size: 28px;
+            line-height: 1;
+            font-weight: 900;
+        }
+
+        .failure-summary-card small {
+            display: block;
+            margin-top: 6px;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.35;
+        }
+
+        .failure-summary-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 8px;
+            color: #bd0f18;
+            background: #fff1f2;
+        }
+
+        .failure-summary-card[data-tone="orange"] .failure-summary-icon {
+            color: #b45309;
+            background: #fffbeb;
+        }
+
+        .failure-summary-card[data-tone="blue"] .failure-summary-icon {
+            color: #1d4ed8;
+            background: #eff6ff;
+        }
+
+        .failure-summary-card[data-tone="green"] .failure-summary-icon {
+            color: #15803d;
+            background: #f0fdf4;
+        }
+
+        .failure-panel {
+            overflow: hidden;
+        }
+
+        .failure-panel .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 18px;
+            border-bottom: 1px solid #eef2f7;
+        }
+
+        .failure-panel h2 {
+            margin: 0;
+            color: #172335;
+            font-size: 18px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .failure-toolbar {
+            display: grid;
+            grid-template-columns: minmax(240px, 1fr) auto auto;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid #eef2f7;
+            background: #fbfdff;
+        }
+
+        .failure-search {
+            min-height: 42px;
+            display: grid;
+            grid-template-columns: 20px minmax(0, 1fr);
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #dbe3ef;
+            border-radius: 8px;
+            padding: 0 12px;
+            color: #64748b;
+            background: #fff;
+        }
+
+        .failure-search input {
+            width: 100%;
+            border: 0;
+            outline: 0;
+            color: #172335;
+            background: transparent;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .failure-filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .failure-filter-btn,
+        .failure-refresh-btn,
+        .failure-action-btn {
+            min-height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0 10px;
+            color: #334155;
+            background: #fff;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .failure-filter-btn:hover,
+        .failure-filter-btn.active,
+        .failure-refresh-btn:hover {
+            border-color: #fecdd3;
+            color: #bd0f18;
+            background: #fff1f2;
+        }
+
+        .failure-refresh-btn {
+            color: #bd0f18;
+            border-color: #fecdd3;
+        }
+
+        .failure-table-wrap {
+            overflow: auto;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        #deliveryFailureTable.data-table {
+            overflow: visible;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .failure-table-wrap table {
+            min-width: 1180px;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .failure-table-wrap th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            padding: 12px 14px;
+            color: #475569;
+            background: #f8fafc;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+            font-weight: 900;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .failure-table-wrap td {
+            padding: 14px;
+            vertical-align: top;
+            border-bottom: 1px solid #eef2f7;
+            color: #334155;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .failure-table-wrap tr:hover td {
+            background: #fffafa;
+        }
+
+        .failure-order-code,
+        .failure-person strong,
+        .failure-issue-title,
+        .failure-decision strong {
+            color: #172335;
+            font-weight: 900;
+        }
+
+        .failure-muted {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .failure-pill {
+            width: fit-content;
+            min-height: 24px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 999px;
+            padding: 0 9px;
+            color: #334155;
+            background: #f1f5f9;
+            font-size: 11px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .failure-pill.customer { color: #b45309; background: #fffbeb; }
+        .failure-pill.ops { color: #1d4ed8; background: #eff6ff; }
+        .failure-pill.active { color: #bd0f18; background: #fff1f2; }
+        .failure-pill.resolved { color: #15803d; background: #f0fdf4; }
+        .failure-pill.count-risk { color: #fff; background: #bd0f18; }
+        .failure-pill.count-ok { color: #15803d; background: #f0fdf4; }
+
+        .failure-cell-stack,
+        .failure-log-list,
+        .failure-action-stack {
+            display: grid;
+            gap: 7px;
+        }
+
+        .failure-log-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .failure-log-list li {
+            color: #475569;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .failure-evidence-link {
+            width: fit-content;
+            min-height: 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            border-radius: 8px;
+            padding: 0 9px;
+            color: #bd0f18;
+            background: #fff1f2;
+            font-size: 12px;
+            font-weight: 900;
+            text-decoration: none;
+        }
+
+        .failure-action-stack {
+            min-width: 250px;
+        }
+
+        .failure-action-group {
+            display: grid;
+            gap: 6px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px;
+            background: #fff;
+        }
+
+        .failure-action-group > span {
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .failure-action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .failure-action-btn.primary {
+            border-color: #e9151f;
+            color: #fff;
+            background: #e9151f;
+        }
+
+        .failure-action-btn.primary:hover {
+            background: #bd0f18;
+        }
+
+        .failure-action-btn.ops {
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+            background: #eff6ff;
+        }
+
+        .failure-action-btn.policy {
+            border-color: #bbf7d0;
+            color: #15803d;
+            background: #f0fdf4;
+        }
+
+        .failure-action-btn.danger {
+            border-color: #fecdd3;
+            color: #bd0f18;
+            background: #fff1f2;
+        }
+
+        .failure-action-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        .failure-refresh-btn:disabled,
+        .failure-filter-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        .failure-filter-btn:focus-visible,
+        .failure-refresh-btn:focus-visible,
+        .failure-action-btn:focus-visible {
+            outline: 3px solid rgba(233, 21, 31, 0.18);
+            outline-offset: 2px;
+        }
+
+        .failure-resolved-box {
+            min-width: 220px;
+            display: grid;
+            gap: 6px;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 10px;
+            color: #166534;
+            background: #f0fdf4;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .failure-state {
+            padding: 22px;
+            color: #64748b;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        @media (max-width: 1180px) {
+            .failure-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .failure-toolbar {
+                grid-template-columns: 1fr;
+                align-items: stretch;
+            }
+
+            .failure-filter-group {
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .delivery-failure-page {
+                padding: 12px;
+            }
+
+            .failure-summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .failure-panel .section-head {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .failure-filter-group {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .failure-filter-btn,
+            .failure-refresh-btn {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="delivery-failures">
@@ -60,12 +489,29 @@
                 <div class="role-user-pill"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Policy</span></div>
             </header>
 
-            <section class="dashboard-section active failure-page-section">
+            <section class="dashboard-section active delivery-failure-page">
                 <div id="deliveryFailureSummary" class="failure-summary-grid"></div>
                 <section class="failure-panel">
                     <div class="section-head">
                         <h2><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Delivery Failure Records</h2>
                         <span class="badge">Admin Review</span>
+                    </div>
+                    <div class="failure-toolbar" aria-label="Delivery failure tools">
+                        <label class="failure-search" for="deliveryFailureSearch">
+                            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                            <input id="deliveryFailureSearch" type="search" placeholder="Search order, customer, driver, issue...">
+                        </label>
+                        <div class="failure-filter-group" aria-label="Failure filters">
+                            <button class="failure-filter-btn active" type="button" data-failure-filter="all">All</button>
+                            <button class="failure-filter-btn" type="button" data-failure-filter="active">Need action</button>
+                            <button class="failure-filter-btn" type="button" data-failure-filter="customer">Customer issue</button>
+                            <button class="failure-filter-btn" type="button" data-failure-filter="ops">Ops issue</button>
+                            <button class="failure-filter-btn" type="button" data-failure-filter="resolved">Resolved</button>
+                        </div>
+                        <button id="deliveryFailureRefresh" class="failure-refresh-btn" type="button">
+                            <i class="fas fa-rotate-right" aria-hidden="true"></i>
+                            Refresh
+                        </button>
                     </div>
                     <div id="deliveryFailureTable" class="data-table"></div>
                 </section>
@@ -75,6 +521,6 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="/static/js/dashboard/shared.js?v=admin-nav-toggle-1"></script>
-    <script src="/static/js/dashboard/delivery-failures.js?v=delivery-policy-2"></script>
+    <script src="/static/js/dashboard/delivery-failures.js?v=delivery-failures-ui-2"></script>
 </body>
 </html>

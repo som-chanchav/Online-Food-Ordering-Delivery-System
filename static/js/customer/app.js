@@ -373,7 +373,8 @@ function renderWalletSummary() {
     const walletPayRadio = document.querySelector("#checkoutForm input[name='payment_timing'][value='wallet']");
     if (walletPayRadio) walletPayRadio.disabled = !state.wallet;
 
-    const codDisabled = Boolean(state.wallet?.cod_disabled);
+    syncCheckoutPaymentLabels();
+    const codDisabled = isDeliveryCheckout() && Boolean(state.wallet?.cod_disabled);
     const codRadio = document.querySelector("#checkoutForm input[name='payment_timing'][value='delivery']");
     const onlineRadio = document.querySelector("#checkoutForm input[name='payment_timing'][value='now']");
     const codStatus = document.querySelector("#deliveryFailurePolicyStatus");
@@ -388,8 +389,8 @@ function renderWalletSummary() {
         }
     }
     if (codStatus) {
-        codStatus.hidden = !state.wallet?.delivery_warning;
-        codStatus.textContent = state.wallet?.delivery_warning || "";
+        codStatus.hidden = !isDeliveryCheckout() || !state.wallet?.delivery_warning;
+        codStatus.textContent = isDeliveryCheckout() ? state.wallet?.delivery_warning || "" : "";
         codStatus.className = `coupon-status ${codDisabled ? "error" : ""}`.trim();
     }
 }
@@ -466,11 +467,7 @@ function freeDeliveryPassApplies() {
 }
 
 function checkoutTipAmount() {
-    if (!isDeliveryCheckout()) return 0;
-    const hiddenValue = Number(document.querySelector("#tipAmount")?.value || 0);
-    const customValue = Number(document.querySelector("#customTipInput")?.value || 0);
-    const value = customValue > 0 ? customValue : hiddenValue;
-    return roundMoney(Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), 100));
+    return 0;
 }
 
 function checkoutDeliveryFee() {
@@ -650,15 +647,26 @@ function syncCheckoutModeFields() {
     const isDelivery = type === "delivery";
     const pickupField = document.querySelector("#pickupTimeField");
     const tableField = document.querySelector("#tableNumberField");
-    const tipField = document.querySelector("#driverTipField");
     const locationPicker = document.querySelector(".checkout-location-picker");
     const addressField = document.querySelector("#checkoutForm textarea[name='address']")?.closest("label");
+    const contactFields = document.querySelectorAll("#checkoutForm .checkout-contact-field");
 
     if (pickupField) pickupField.hidden = type !== "pickup";
     if (tableField) tableField.hidden = type !== "dine in";
-    if (tipField) tipField.hidden = !isDelivery;
     if (locationPicker) locationPicker.hidden = !isDelivery;
     if (addressField) addressField.hidden = !isDelivery;
+    contactFields.forEach((field) => {
+        field.hidden = !isDelivery;
+        field.querySelectorAll("input, textarea, select").forEach((control) => {
+            control.disabled = !isDelivery;
+            control.required = isDelivery && ["customer_name", "phone"].includes(control.name);
+        });
+    });
+    document.querySelectorAll(".checkout-page-body [data-order-type]").forEach((button) => {
+        const active = String(button.dataset.orderType || "").trim().toLowerCase() === type;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
 }
 
 function renderFreeDeliveryPassBox() {
@@ -705,8 +713,6 @@ function renderCheckoutSummary() {
     const itemCountNode = document.querySelector("#summaryItemCount");
     const subtotalNode = document.querySelector("#summarySubtotal");
     const deliveryNode = document.querySelector("#summaryDelivery");
-    const tipLine = document.querySelector("#summaryTipLine");
-    const tipNode = document.querySelector("#summaryTip");
     const discountLine = document.querySelector("#summaryDiscountLine");
     const discountNode = document.querySelector("#summaryDiscount");
     const walletLine = document.querySelector("#summaryWalletLine");
@@ -724,8 +730,6 @@ function renderCheckoutSummary() {
     if (itemCountNode) itemCountNode.textContent = itemCount;
     if (subtotalNode) subtotalNode.textContent = money(subtotal);
     if (deliveryNode) deliveryNode.innerHTML = deliveryFeeSummaryHtml(delivery, itemCount, isDelivery);
-    if (tipLine) tipLine.hidden = tip <= 0;
-    if (tipNode) tipNode.textContent = money(tip);
     if (discountLine) discountLine.hidden = couponDiscount <= 0 && !state.appliedCoupon;
     if (discountNode) discountNode.textContent = couponDiscount > 0 ? `-${money(couponDiscount)}` : "$0.00";
     if (walletLine) walletLine.hidden = walletDiscount <= 0 && !isWalletCheckoutSelected();
@@ -786,18 +790,6 @@ function renderCheckoutSummary() {
         nextButton.disabled = itemCount === 0 || isInfoStep;
     }
     if (summaryNextButton) summaryNextButton.disabled = itemCount === 0;
-}
-
-function setDriverTipAmount(value, options = {}) {
-    const amount = roundMoney(Math.min(Math.max(Number(value || 0), 0), 100));
-    const hidden = document.querySelector("#tipAmount");
-    const custom = document.querySelector("#customTipInput");
-    if (hidden) hidden.value = String(amount);
-    if (custom && options.clearCustom) custom.value = "";
-    document.querySelectorAll("#driverTipField .tip-chip").forEach((button) => {
-        button.classList.toggle("active", Number(button.dataset.tip || 0) === amount && !custom?.value);
-    });
-    renderCheckoutSummary();
 }
 
 async function buyFreeDeliveryPass() {
@@ -916,6 +908,13 @@ function setCheckoutLocation(latitude, longitude) {
 }
 
 function checkoutLocationPayload(form) {
+    if (!isDeliveryCheckout()) {
+        return {
+            delivery_latitude: null,
+            delivery_longitude: null,
+            delivery_map_url: "",
+        };
+    }
     const rawLat = String(form.get("delivery_latitude") || "").trim();
     const rawLng = String(form.get("delivery_longitude") || "").trim();
     const lat = rawLat ? Number(rawLat) : NaN;
@@ -1754,7 +1753,7 @@ async function confirmQuickPay() {
     }
     const method = document.querySelector("#quickPayMethod")?.value || "Cash";
     if (method === "Cash" && state.wallet?.cod_disabled) {
-        toast("Cash on Delivery is disabled. Please use QR Payment.");
+        toast("ការបង់ពេលម្ហូបដល់ត្រូវបានបិទ។ សូមប្រើ QR Payment។");
         return;
     }
     const payload = buildOrderPayload(state.quickPay.items, method);
@@ -1790,12 +1789,31 @@ function getCheckoutPaymentTiming() {
     return document.querySelector("#checkoutForm input[name='payment_timing']:checked")?.value || "delivery";
 }
 
+function syncCheckoutPaymentLabels() {
+    const type = selectedOrderType().trim().toLowerCase();
+    const title = document.querySelector("#payOnReceiveTitle");
+    const text = document.querySelector("#payOnReceiveText");
+    if (!title || !text) return;
+
+    if (type === "dine in") {
+        title.textContent = "បង់នៅហាង";
+        text.textContent = "បង់នៅតុ ឬបញ្ជរពេលហូបផ្ទាល់";
+    } else if (type === "pickup") {
+        title.textContent = "បង់ពេលមកយក";
+        text.textContent = "បង់នៅហាងពេលមកយកម្ហូប";
+    } else {
+        title.textContent = "បង់ពេលម្ហូបដល់";
+        text.textContent = "អ្នកដឹកបង្ហាញ QR ពេលម្ហូបដល់";
+    }
+}
+
 function updateCheckoutPaymentChoice() {
     const deliveryCheckout = isDeliveryCheckout();
+    syncCheckoutPaymentLabels();
     if (deliveryCheckout && state.wallet?.cod_disabled && getCheckoutPaymentTiming() === "delivery") {
         const onlineRadio = document.querySelector("#checkoutForm input[name='payment_timing'][value='now']");
         if (onlineRadio) onlineRadio.checked = true;
-        toast("Cash on Delivery is disabled. Please use QR Payment.");
+        toast("ការបង់ពេលម្ហូបដល់ត្រូវបានបិទ។ សូមប្រើ QR Payment។");
     }
     const timing = getCheckoutPaymentTiming();
     const methodInput = document.querySelector("#checkoutPaymentMethod");
@@ -1818,7 +1836,7 @@ async function buyCartNow() {
     if (state.checkoutBusy) return;
     updateCheckoutPaymentChoice();
     if (isDeliveryCheckout() && getCheckoutPaymentTiming() === "delivery" && state.wallet?.cod_disabled) {
-        toast("Cash on Delivery is disabled. Please use QR Payment.");
+        toast("ការបង់ពេលម្ហូបដល់ត្រូវបានបិទ។ សូមប្រើ QR Payment។");
         renderWalletSummary();
         return;
     }
@@ -1870,15 +1888,17 @@ async function placeOrderWithQR() {
         return;
     }
     const form = new FormData(formNode);
+    const orderType = String(form.get("order_type") || "Delivery");
+    const deliveryCheckout = orderType.trim().toLowerCase() === "delivery";
     const deliveryLocation = checkoutLocationPayload(form);
     const payload = {
         user_id: state.user?.id,
-        email: form.get("email") || state.user?.email || "",
-        customer_name: form.get("customer_name") || state.user?.name || "Guest",
-        phone: form.get("phone") || state.user?.phone || "",
-        address: form.get("address") || state.user?.address || "",
+        email: deliveryCheckout ? form.get("email") || state.user?.email || "" : state.user?.email || "",
+        customer_name: deliveryCheckout ? form.get("customer_name") || state.user?.name || "Guest" : state.user?.name || "Guest",
+        phone: deliveryCheckout ? form.get("phone") || state.user?.phone || "" : "",
+        address: deliveryCheckout ? form.get("address") || state.user?.address || "" : "",
         ...deliveryLocation,
-        order_type: form.get("order_type") || "Delivery",
+        order_type: orderType,
         payment_method: "Bakong",
         coupon_code: checkoutCouponCode(),
         tip_amount: checkoutTipAmount(),
@@ -2105,6 +2125,7 @@ function clearCheckoutCart() {
     saveCart();
     renderCart();
     document.querySelector("#checkoutForm")?.reset();
+    updateCheckoutPaymentChoice();
     const couponInput = document.querySelector("#checkoutCouponInput");
     const couponStatus = document.querySelector("#couponStatus");
     const clearButton = document.querySelector("#clearCheckoutCouponBtn");
@@ -2185,15 +2206,17 @@ async function placeOrder() {
     }
     const form = new FormData(formNode);
     const isBakong = form.get("payment_method") === "Bakong";
+    const orderType = String(form.get("order_type") || "Delivery");
+    const deliveryCheckout = orderType.trim().toLowerCase() === "delivery";
     const deliveryLocation = checkoutLocationPayload(form);
     const payload = {
         user_id: state.user?.id,
-        email: form.get("email") || state.user?.email || "",
-        customer_name: form.get("customer_name") || state.user?.name || "Guest",
-        phone: form.get("phone") || state.user?.phone || "",
-        address: form.get("address") || state.user?.address || "",
+        email: deliveryCheckout ? form.get("email") || state.user?.email || "" : state.user?.email || "",
+        customer_name: deliveryCheckout ? form.get("customer_name") || state.user?.name || "Guest" : state.user?.name || "Guest",
+        phone: deliveryCheckout ? form.get("phone") || state.user?.phone || "" : "",
+        address: deliveryCheckout ? form.get("address") || state.user?.address || "" : "",
         ...deliveryLocation,
-        order_type: form.get("order_type") || "Delivery",
+        order_type: orderType,
         payment_method: form.get("payment_method") || "Cash",
         coupon_code: checkoutCouponCode(),
         wallet_points_used: checkoutWalletPointsToUse(),
@@ -2470,18 +2493,23 @@ function wireEvents() {
         buyCartNow();
     });
     document.querySelector("#checkoutForm select[name='order_type']")?.addEventListener("change", updateCheckoutPaymentChoice);
+    document.querySelectorAll(".checkout-page-body [data-order-type]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const select = document.querySelector("#checkoutForm select[name='order_type']");
+            const orderType = button.dataset.orderType || "Delivery";
+            if (select) select.value = orderType;
+            updateCheckoutPaymentChoice();
+            if (orderType.trim().toLowerCase() === "dine in") {
+                window.setTimeout(() => {
+                    document.querySelector("#tableNumberField input")?.focus({ preventScroll: true });
+                }, 0);
+            }
+        });
+    });
     document.querySelector("#useCurrentLocationBtn")?.addEventListener("click", useCurrentCheckoutLocation);
     document.querySelector("#goCheckoutInfoBtn")?.addEventListener("click", () => showCheckoutStep("info"));
     document.querySelector("#backToCartStepBtn")?.addEventListener("click", () => showCheckoutStep("cart"));
     document.querySelector("#buyFreeDeliveryPassBtn")?.addEventListener("click", buyFreeDeliveryPass);
-    document.querySelectorAll("#driverTipField .tip-chip").forEach((button) => {
-        button.addEventListener("click", () => setDriverTipAmount(Number(button.dataset.tip || 0), { clearCustom: true }));
-    });
-    document.querySelector("#customTipInput")?.addEventListener("input", (event) => {
-        const value = Number(event.target.value || 0);
-        document.querySelectorAll("#driverTipField .tip-chip").forEach((button) => button.classList.remove("active"));
-        setDriverTipAmount(value);
-    });
     document.querySelector("#applyCheckoutCouponBtn")?.addEventListener("click", applyCheckoutCoupon);
     document.querySelector("#clearCheckoutCouponBtn")?.addEventListener("click", () => clearCheckoutCoupon());
     document.querySelector("#checkoutCouponInput")?.addEventListener("keydown", (event) => {

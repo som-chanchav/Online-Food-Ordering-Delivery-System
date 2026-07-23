@@ -139,7 +139,7 @@ async def send_password_reset_email(email: str, reset_url: str, customer_name: s
         subject=f"{APP_NAME}: Password reset",
         recipients=[email],
         body=f"""
-            <div style="font-family:Arial,sans-serif;line-height:1.5;color:#1f2937;">
+            <div style="font-family:'Battambang',Arial,sans-serif;line-height:1.5;color:#1f2937;">
                 <h2>Password Reset</h2>
                 <p>Hello {display_name},</p>
                 <p>Click the button below to set a new password for your {APP_NAME} account.</p>
@@ -180,7 +180,7 @@ async def send_auth_otp_email(email: str, otp: str, purpose: str, customer_name:
         subject=f"{APP_NAME}: Your verification code",
         recipients=[email],
         body=f"""
-            <div style="font-family:Arial,sans-serif;line-height:1.55;color:#1f2937;">
+            <div style="font-family:'Battambang',Arial,sans-serif;line-height:1.55;color:#1f2937;">
                 <h2>{heading}</h2>
                 <p>Hello {display_name},</p>
                 <p>Use this code to {action}:</p>

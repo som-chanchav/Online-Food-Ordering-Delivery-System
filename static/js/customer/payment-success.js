@@ -191,7 +191,7 @@ function orderItemTemplate(item) {
 }
 
 function canReviewOrder(order) {
-    return ["Delivered", "Completed"].includes(String(order?.status || ""));
+    return ["Arrived", "Delivered", "Completed"].includes(String(order?.status || ""));
 }
 
 function canCancelOrder(order) {

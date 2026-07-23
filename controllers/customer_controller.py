@@ -15,7 +15,11 @@ NO_CACHE_HEADERS = {
 def customer_page(filename: str):
     path = CUSTOMER_TEMPLATES_DIR / filename
     if path.exists():
-        return FileResponse(str(path), headers=NO_CACHE_HEADERS)
+        return FileResponse(
+            str(path),
+            media_type="text/html; charset=utf-8",
+            headers=NO_CACHE_HEADERS,
+        )
     return HTMLResponse(
         f"<h1>templates/customer/{filename} not found</h1>",
         status_code=404,

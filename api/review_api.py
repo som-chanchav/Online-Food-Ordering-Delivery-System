@@ -179,9 +179,148 @@ async def _save_review_image(image: UploadFile) -> str:
     return f"/uploads/{filename}"
 
 
-async def _review_payload_from_request(request: Request) -> tuple[ReviewCreate, str]:
+def _money(value: Any) -> float:
+    try:
+        return round(float(value or 0), 2)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _order_driver_id(order: dict[str, Any]) -> str:
+    return str(order.get("driver_id") or order.get("delivery_driver_id") or "").strip()
+
+
+def _resolve_driver_id(db: Any, order: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any]]:
+    driver_id = _order_driver_id(order)
+    driver_email = str(order.get("driver_email") or "").strip()
+    driver_user = db.users.find_one({"_id": driver_id}) if driver_id else None
+    if not driver_user and driver_email:
+        driver_user = db.users.find_one({"email": driver_email})
+        driver_id = str((driver_user or {}).get("_id") or driver_id)
+    driver_doc = db.drivers.find_one({"_id": driver_id}) if driver_id else None
+    return driver_id, driver_user or {}, driver_doc or {}
+
+
+def _pay_post_delivery_review_tip(db: Any, order: dict[str, Any], order_id: str, tip_amount: float) -> float:
+    tip_amount = _money(tip_amount)
+    if tip_amount <= 0:
+        return 0.0
+    existing = db.wallet_transactions.find_one({
+        "order_id": order_id,
+        "type": "driver_tip",
+        "source": "delivery_review",
+    })
+    if existing:
+        return 0.0
+
+    driver_id, driver_user, driver_doc = _resolve_driver_id(db, order)
+    if not driver_id or (not driver_user and not driver_doc):
+        return 0.0
+
+    now = now_iso()
+    if driver_user:
+        db.users.update_one(
+            {"_id": driver_id},
+            {
+                "$inc": {"wallet_balance": tip_amount, "driver_tip_total": tip_amount},
+                "$set": {"updated_at": now},
+            },
+        )
+    if driver_doc:
+        db.drivers.update_one(
+            {"_id": driver_id},
+            {
+                "$inc": {"wallet_balance": tip_amount, "tips_earned": tip_amount},
+                "$set": {"updated_at": now},
+            },
+        )
+
+    db.wallet_transactions.insert_one({
+        "_id": generate_object_id(),
+        "user_id": driver_id,
+        "order_id": order_id,
+        "type": "driver_tip",
+        "source": "delivery_review",
+        "amount": tip_amount,
+        "description": f"Driver tip from delivery rating for order {order.get('order_code', order_id)}",
+        "created_at": now,
+    })
+    db.orders.update_one(
+        {"_id": order_id},
+        {
+            "$set": {
+                "delivery_review_tip_paid_at": now,
+                "tip_paid_to_driver_id": driver_id,
+                "updated_at": now,
+            }
+        },
+    )
+    db.order_audit_logs.insert_one({
+        "_id": generate_object_id(),
+        "order_id": order_id,
+        "action": "delivery_review_tip_paid",
+        "actor_role": "System",
+        "actor_id": driver_id,
+        "actor_name": order.get("driver_name") or order.get("driver_email") or "Driver",
+        "message": f"Paid ${tip_amount:.2f} delivery review tip to driver.",
+        "details": {"driver_id": driver_id, "tip_amount": tip_amount},
+        "created_at": now,
+    })
+    db.notifications.insert_one({
+        "_id": generate_object_id(),
+        "user_id": driver_id,
+        "order_id": order_id,
+        "title": "Driver Tip Received",
+        "message": f"You received a ${tip_amount:.2f} tip from order {order.get('order_code', order_id)}.",
+        "type": "wallet",
+        "is_read": 0,
+        "created_at": now,
+    })
+    return tip_amount
+
+
+def _store_delivery_review_tip(db: Any, order: dict[str, Any], order_id: str, tip_amount: float) -> float:
+    tip_amount = _money(tip_amount)
+    if tip_amount <= 0:
+        return 0.0
+
+    now = now_iso()
+    result = db.orders.update_one(
+        {
+            "_id": order_id,
+            "$or": [
+                {"delivery_review_tip_amount": {"$exists": False}},
+                {"delivery_review_tip_amount": 0},
+                {"delivery_review_tip_amount": None},
+                {"delivery_review_tip_amount": ""},
+            ],
+        },
+        {
+            "$inc": {"tip_amount": tip_amount},
+            "$set": {
+                "delivery_review_tip_amount": tip_amount,
+                "tip_added_at": now,
+                "updated_at": now,
+            },
+        },
+    )
+    if result.modified_count != 1:
+        return 0.0
+
+    refreshed_order = db.orders.find_one({"_id": order_id}) or {**order, "tip_amount": _money(order.get("tip_amount")) + tip_amount}
+    if refreshed_order.get("status") in {"Delivered", "Completed"}:
+        if not refreshed_order.get("tip_paid_at"):
+            from api.order_api import payout_driver_tip
+
+            return payout_driver_tip(db, refreshed_order, order_id)
+        return _pay_post_delivery_review_tip(db, refreshed_order, order_id, tip_amount)
+    return 0.0
+
+
+async def _review_payload_from_request(request: Request) -> tuple[ReviewCreate, str, float]:
     content_type = (request.headers.get("content-type") or "").lower()
     image_url = ""
+    tip_amount = 0.0
 
     if "multipart/form-data" in content_type or "application/x-www-form-urlencoded" in content_type:
         form = await request.form()
@@ -193,6 +332,11 @@ async def _review_payload_from_request(request: Request) -> tuple[ReviewCreate, 
             "rating": form.get("rating"),
             "comment": form.get("comment") or "",
         }
+        try:
+            tip_amount = max(round(float(form.get("tip_amount") or 0), 2), 0.0)
+        except (TypeError, ValueError):
+            tip_amount = 0.0
+        tip_amount = min(tip_amount, 100.0)
         image = form.get("image")
         if image is not None and getattr(image, "filename", ""):
             image_url = await _save_review_image(image)
@@ -203,7 +347,7 @@ async def _review_payload_from_request(request: Request) -> tuple[ReviewCreate, 
             raise HTTPException(status_code=400, detail="Invalid review payload") from exc
 
     try:
-        return ReviewCreate(**data), image_url
+        return ReviewCreate(**data), image_url, tip_amount
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors()) from exc
 
@@ -225,12 +369,12 @@ def list_reviews(food_id: Optional[str] = None, type: Optional[str] = None) -> d
 @router.post("")
 async def create_review(request: Request, background_tasks: BackgroundTasks) -> dict[str, Any]:
     db = get_db()
-    payload, image_url = await _review_payload_from_request(request)
+    payload, image_url, tip_amount = await _review_payload_from_request(request)
 
     order = db.orders.find_one({"_id": payload.order_id}) if payload.order_id else None
     if payload.order_id and not order:
         raise HTTPException(status_code=404, detail="Order not found")
-    if order and order.get("status") not in {"Delivered", "Completed"}:
+    if order and order.get("status") not in {"Arrived", "Delivered", "Completed"}:
         raise HTTPException(status_code=400, detail="Reviews are available after delivery only")
 
     user_id = payload.user_id or (order or {}).get("user_id")
@@ -246,6 +390,8 @@ async def create_review(request: Request, background_tasks: BackgroundTasks) -> 
     }
     if image_url:
         doc["image_url"] = image_url
+    if tip_amount > 0:
+        doc["tip_amount"] = tip_amount
     if order:
         doc.update({
             "customer_name": order.get("customer_name", ""),
@@ -256,6 +402,8 @@ async def create_review(request: Request, background_tasks: BackgroundTasks) -> 
             "delivery_longitude": order.get("delivery_longitude"),
             "delivery_map_url": order.get("delivery_map_url", ""),
         })
+        if payload.review_type == "delivery" and tip_amount > 0:
+            _store_delivery_review_tip(db, order, str(order.get("_id") or payload.order_id), tip_amount)
 
     result = db.reviews.insert_one(doc)
     doc["_id"] = result.inserted_id

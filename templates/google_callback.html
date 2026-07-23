@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Google Login - storfoode</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #E9151F 0%, #C70F18 100%);
+            color: white;
+        }
+        .container {
+            text-align: center;
+            padding: 40px;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            color: #FFD700;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="spinner"></div>
+        <p id="message">កំពុងដំណើរការ Login...</p>
+    </div>
+    <script>
+        // Get URL parameters
+        const params = new URLSearchParams(window.location.search);
+        const userParam = params.get('user');
+        const errorParam = params.get('error');
+
+        // Send data back to Flutter app via postMessage
+        if (window.opener) {
+            if (errorParam) {
+                window.opener.postMessage({ error: errorParam }, '*');
+            } else if (userParam) {
+                try {
+                    const userData = JSON.parse(userParam);
+                    window.opener.postMessage({ user: userData }, '*');
+                } catch (e) {
+                    window.opener.postMessage({ error: 'Invalid user data' }, '*');
+                }
+            }
+            window.close();
+        } else {
+            // If no opener, redirect to Flutter app
+            if (userParam) {
+                window.location.href = 'storfoode://auth/google?user=' + encodeURIComponent(userParam);
+            } else if (errorParam) {
+                window.location.href = 'storfoode://auth/google?error=' + encodeURIComponent(errorParam);
+            } else {
+                document.getElementById('message').textContent = 'Login failed. Please try again.';
+                document.getElementById('message').className = 'error';
+            }
+        }
+    </script>
+</body>
+</html>

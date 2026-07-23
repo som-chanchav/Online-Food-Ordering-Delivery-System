@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Checkout - storfoode</title>
     <link rel="stylesheet" href="/static/css/customer/styles.css?v=khmer-font-1">
-    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=pass-tip-1">
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=checkout-no-tip-1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body class="customer-body checkout-page-body">
@@ -98,13 +98,6 @@
                             </div>
                             <button id="addMoreForDeliveryBtn" class="delivery-add-btn" type="button">បន្ថែមផលិតផល</button>
                         </div>
-                        <div id="freeDeliveryPassBox" class="free-delivery-pass-box">
-                            <div>
-                                <strong><i class="fas fa-calendar-check"></i> FreeDelivery Monthly Pass</strong>
-                                <span id="freeDeliveryPassStatus">$5/month - free delivery on orders from $10</span>
-                            </div>
-                            <button id="buyFreeDeliveryPassBtn" class="delivery-add-btn" type="button">Buy $5 Pass</button>
-                        </div>
                         <div class="summary-lines">
                             <div>
                                 <span>តម្លៃម្ហូប</span>
@@ -117,10 +110,6 @@
                             <div>
                                 <span>ថ្លៃដឹកជញ្ជូន</span>
                                 <strong id="summaryDelivery">$0.00</strong>
-                            </div>
-                            <div id="summaryTipLine" hidden>
-                                <span>Driver tip</span>
-                                <strong id="summaryTip">$0.00</strong>
                             </div>
                             <div id="summaryDiscountLine" hidden>
                                 <span>Coupon Discount</span>
@@ -139,6 +128,32 @@
                     </section>
 
                     <section id="infoStepPanel" class="checkout-step-panel checkout-info-panel" data-checkout-step="info" hidden>
+                        <fieldset class="checkout-mode-switch checkout-mode-switch-top" aria-label="ជម្រើសទទួលម្ហូប">
+                            <legend>ជ្រើសរើសរបៀបទទួលម្ហូប</legend>
+                            <div class="checkout-mode-options" role="group" aria-label="ជ្រើសរើសរបៀបទទួលម្ហូប">
+                                <button class="checkout-mode-option active" type="button" data-order-type="Delivery" aria-pressed="true">
+                                    <i class="fas fa-motorcycle" aria-hidden="true"></i>
+                                    <span>
+                                        <strong>ដឹកតាម Delivery</strong>
+                                        <small>បង្ហាញអាសយដ្ឋាន និងទីតាំង Map</small>
+                                    </span>
+                                </button>
+                                <button class="checkout-mode-option" type="button" data-order-type="Dine In" aria-pressed="false">
+                                    <i class="fas fa-utensils" aria-hidden="true"></i>
+                                    <span>
+                                        <strong>ហូបផ្ទាល់</strong>
+                                        <small>បង្ហាញលេខតុសម្រាប់ហាង</small>
+                                    </span>
+                                </button>
+                                <button class="checkout-mode-option" type="button" data-order-type="Pickup" aria-pressed="false">
+                                    <i class="fas fa-bag-shopping" aria-hidden="true"></i>
+                                    <span>
+                                        <strong>មកយកផ្ទាល់</strong>
+                                        <small>បង្ហាញម៉ោងមកយកម្ហូប</small>
+                                    </span>
+                                </button>
+                            </div>
+                        </fieldset>
                         <div class="section-head">
                             <div>
                                 <h2>ព័ត៌មាន និងការទូទាត់</h2>
@@ -146,19 +161,19 @@
                             </div>
                         </div>
                         <form id="checkoutForm" class="checkout-form">
-                            <label>
+                            <label class="checkout-contact-field">
                                 ឈ្មោះអតិថិជន
                                 <input name="customer_name" required placeholder="ឈ្មោះអតិថិជន">
                             </label>
-                            <label>
+                            <label class="checkout-contact-field">
                                 Gmail / Email
                                 <input name="email" type="email" placeholder="example@gmail.com">
                             </label>
-                            <label>
+                            <label class="checkout-contact-field">
                                 លេខទូរស័ព្ទ
                                 <input name="phone" required placeholder="លេខទូរស័ព្ទ">
                             </label>
-                            <label>
+                            <label class="checkout-contact-field checkout-delivery-address-field">
                                 អាសយដ្ឋាន
                                 <textarea name="address" rows="3" placeholder="អាសយដ្ឋានដឹកជញ្ជូន"></textarea>
                             </label>
@@ -182,14 +197,37 @@
                                 <input type="hidden" name="delivery_longitude" id="deliveryLongitude">
                                 <input type="hidden" name="delivery_map_url" id="deliveryMapUrl">
                             </div>
-                            <label>
-                                ជម្រើសទទួលម្ហូប
-                                <select name="order_type">
+                            <fieldset class="checkout-mode-switch" aria-label="ជម្រើសទទួលម្ហូប">
+                                <legend>ជម្រើសទទួលម្ហូប</legend>
+                                <select class="checkout-mode-select" name="order_type" aria-hidden="true" tabindex="-1">
                                     <option value="Delivery">ដឹកជញ្ជូន</option>
                                     <option value="Pickup">មកយកផ្ទាល់</option>
-                                    <option value="Dine In">ញ៉ាំនៅហាង</option>
+                                    <option value="Dine In">ហូបផ្ទាល់</option>
                                 </select>
-                            </label>
+                                <div class="checkout-mode-options" role="group" aria-label="ជ្រើសរើសរបៀបទទួលម្ហូប">
+                                    <button class="checkout-mode-option active" type="button" data-order-type="Delivery" aria-pressed="true">
+                                        <i class="fas fa-motorcycle" aria-hidden="true"></i>
+                                        <span>
+                                            <strong>ដឹកតាម Delivery</strong>
+                                            <small>បញ្ជូនទៅទីតាំងរបស់អ្នក</small>
+                                        </span>
+                                    </button>
+                                    <button class="checkout-mode-option" type="button" data-order-type="Dine In" aria-pressed="false">
+                                        <i class="fas fa-utensils" aria-hidden="true"></i>
+                                        <span>
+                                            <strong>ហូបផ្ទាល់</strong>
+                                            <small>បញ្ចូលលេខតុសម្រាប់ហាង</small>
+                                        </span>
+                                    </button>
+                                    <button class="checkout-mode-option" type="button" data-order-type="Pickup" aria-pressed="false">
+                                        <i class="fas fa-bag-shopping" aria-hidden="true"></i>
+                                        <span>
+                                            <strong>មកយកផ្ទាល់</strong>
+                                            <small>កំណត់ម៉ោងមកយកម្ហូប</small>
+                                        </span>
+                                    </button>
+                                </div>
+                            </fieldset>
                             <label id="pickupTimeField" class="checkout-mode-field" hidden>
                                 ម៉ោងមកយក
                                 <input name="pickup_time" type="time">
@@ -198,27 +236,13 @@
                                 លេខតុ
                                 <input name="table_number" placeholder="ឧ. A4">
                             </label>
-                            <fieldset id="driverTipField" class="driver-tip-choice" aria-label="Driver tip">
-                                <legend>Tip អ្នកដឹក</legend>
-                                <div class="tip-option-row">
-                                    <button class="tip-chip active" type="button" data-tip="0">$0</button>
-                                    <button class="tip-chip" type="button" data-tip="0.5">$0.50</button>
-                                    <button class="tip-chip" type="button" data-tip="1">$1</button>
-                                    <label class="tip-custom-field">
-                                        <span>Custom</span>
-                                        <input id="customTipInput" type="number" min="0" max="100" step="0.1" placeholder="0.00">
-                                    </label>
-                                </div>
-                                <small>Tip នឹងចូលទៅ Wallet អ្នកដឹក ពេល Order ដឹកជូនជោគជ័យ។</small>
-                                <input id="tipAmount" name="tip_amount" type="hidden" value="0">
-                            </fieldset>
                             <fieldset class="payment-choice" aria-label="Payment option">
                                 <legend>ជម្រើសទូទាត់</legend>
                                 <label class="payment-option">
                                     <input type="radio" name="payment_timing" value="delivery" checked>
                                     <span>
-                                        <strong>Cash on Delivery</strong>
-                                        <small>Delivery បង្ហាញ QR ពេលម្ហូបដល់</small>
+                                        <strong id="payOnReceiveTitle">បង់ពេលម្ហូបដល់</strong>
+                                        <small id="payOnReceiveText">អ្នកដឹកបង្ហាញ QR ពេលម្ហូបដល់</small>
                                     </span>
                                 </label>
                                 <label class="payment-option">
@@ -309,7 +333,7 @@
     </footer>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script src="/static/js/customer/app.js?v=pass-tip-1"></script>
-    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+    <script src="/static/js/customer/app.js?v=checkout-no-tip-1"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=arrival-tip-1"></script>
 </body>
 </html>

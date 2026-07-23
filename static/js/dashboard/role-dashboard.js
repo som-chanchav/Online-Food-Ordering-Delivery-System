@@ -988,6 +988,7 @@ const STATUS_LABELS = {
     Confirmed: "បានបញ្ជាក់",
     Preparing: "កំពុងរៀបចំ",
     Ready: "រួចរាល់យក",
+    "Ready for Delivery": "រួចរាល់សម្រាប់អ្នកដឹក",
     "Out for Delivery": "កំពុងដឹក",
     Delivering: "កំពុងដឹក",
     Arrived: "ដល់ទីតាំង",
@@ -1504,7 +1505,7 @@ function deliveryIsMine(order) {
     return Boolean(driverId && deliveryOrderDriverId(order) === driverId);
 }
 
-const DELIVERY_CLAIMABLE_STATUSES = new Set(["Pending", "Confirmed", "Preparing", "Ready", "Out for Delivery"]);
+const DELIVERY_CLAIMABLE_STATUSES = new Set(["Pending", "Confirmed", "Preparing", "Ready", "Ready for Delivery", "Out for Delivery", "Delivering"]);
 
 function deliveryIsAvailable(order) {
     return deliveryOrderActive(order)
@@ -1696,12 +1697,25 @@ function deliveryRestaurant() {
 }
 
 const DELIVERY_FAILURE_REASONS = [
-    "Customer did not answer phone",
-    "Customer not at location",
-    "Customer refused to receive order",
-    "Incorrect address",
-    "Other",
+    { value: "Food damaged", label: "ម្ហូបកំពប់ / ខូច" },
+    { value: "Wrong food", label: "ម្ហូបខុស" },
+    { value: "Traffic accident", label: "មានគ្រោះថ្នាក់" },
+    { value: "Motorcycle broken", label: "ម៉ូតូខូច" },
+    { value: "Restaurant not found", label: "រកហាងមិនឃើញ" },
+    { value: "Customer not found", label: "រកអតិថិជនមិនឃើញ" },
+    { value: "Customer did not answer phone", label: "អតិថិជនមិនលើកទូរស័ព្ទ" },
+    { value: "Customer refused to receive order", label: "អតិថិជនបដិសេធទទួល" },
+    { value: "Incorrect address", label: "អាសយដ្ឋានខុស" },
+    { value: "Other", label: "ផ្សេងៗ" },
 ];
+
+function deliveryFailureIsCustomerFault(reason) {
+    const value = String(reason || "").toLowerCase();
+    if (value.includes("restaurant") || value.includes("food") || value.includes("motorcycle") || value.includes("accident")) {
+        return false;
+    }
+    return value.includes("customer") || value.includes("address") || value.includes("receive") || value.includes("answer");
+}
 
 function deliveryWaitRemaining(order) {
     const deadline = roleAlertDate(order.waiting_deadline_at);
@@ -1715,7 +1729,7 @@ function deliveryWaitLabel(seconds) {
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function updateDeliveryWaitControls() {
+function updateDeliveryWaitControlsLegacy() {
     document.querySelectorAll("[data-wait-deadline]").forEach((node) => {
         const deadline = roleAlertDate(node.dataset.waitDeadline);
         if (!deadline) return;
@@ -1743,7 +1757,7 @@ function deliveryNextLabel(next) {
     return next || "-";
 }
 
-function deliveryFailureToolHtml(order) {
+function deliveryFailureToolHtmlLegacy(order) {
     if (String(order.status || "") !== "Arrived") return "";
     const remaining = deliveryWaitRemaining(order);
     const hasContact = Number(order.driver_call_count || 0) + Number(order.driver_chat_count || 0) > 0;
@@ -1770,13 +1784,61 @@ function deliveryFailureToolHtml(order) {
     `;
 }
 
+function updateDeliveryWaitControls() {
+    document.querySelectorAll("[data-wait-deadline]").forEach((node) => {
+        const form = node.closest(".delivery-failure-form");
+        const deadline = roleAlertDate(node.dataset.waitDeadline);
+        const reason = form?.querySelector("select[name='reason']")?.value || "";
+        const customerFault = deliveryFailureIsCustomerFault(reason);
+        if (!form || (!deadline && customerFault)) return;
+        const remaining = deadline ? Math.max(Math.ceil((deadline.getTime() - Date.now()) / 1000), 0) : 0;
+        const hasContact = form.dataset.hasContact === "1";
+        const hasEvidence = form.dataset.hasEvidence === "1";
+        const canReport = customerFault ? remaining <= 0 && hasContact && hasEvidence : true;
+        const requirements = customerFault
+            ? [
+                remaining > 0 ? `wait ${deliveryWaitLabel(remaining)}` : "",
+                hasContact ? "" : "log call/chat",
+                hasEvidence ? "" : "upload photo",
+            ].filter(Boolean).join(" · ")
+            : "ready for admin review";
+        node.textContent = canReport ? "Ready to report issue" : `Need ${requirements || "review"}`;
+        form.querySelectorAll("input, button").forEach((control) => {
+            control.disabled = !canReport;
+        });
+        const select = form.querySelector("select[name='reason']");
+        if (select) select.disabled = false;
+    });
+}
+
+function deliveryFailureToolHtml(order) {
+    const reportableStatuses = new Set(["Pending", "Confirmed", "Preparing", "Ready", "Out for Delivery", "Delivering", "Arrived"]);
+    if (!reportableStatuses.has(String(order.status || ""))) return "";
+    const hasContact = Number(order.driver_call_count || 0) + Number(order.driver_chat_count || 0) > 0;
+    const hasEvidence = Boolean(order.delivery_photo_url);
+    return `
+        <form class="delivery-failure-form" data-delivery-failed="${escapeHtml(order.id)}" data-has-contact="${hasContact ? "1" : "0"}" data-has-evidence="${hasEvidence ? "1" : "0"}">
+            <strong data-wait-deadline="${escapeHtml(order.waiting_deadline_at || "")}">
+                Ready to report issue
+            </strong>
+            <select name="reason">
+                ${DELIVERY_FAILURE_REASONS.map((reason) => `<option value="${escapeHtml(reason.value)}">${escapeHtml(reason.label)}</option>`).join("")}
+            </select>
+            <input name="note" type="text" placeholder="Note">
+            <button class="role-status-btn secondary" type="submit">
+                Report Problem
+            </button>
+        </form>
+    `;
+}
+
 function deliveryOrderRows(orders, withAction = true) {
     const restaurant = deliveryRestaurant();
     return orders.map((order) => {
         const next = deliveryNextStatus(order.status);
         const nextLabel = deliveryNextLabel(next);
-        const actionHtml = withAction && next
-            ? `<button class="role-status-btn" type="button" data-order-status="${order.id}" data-next-status="${next}">${escapeHtml(nextLabel)}</button>${deliveryFailureToolHtml(order)}`
+        const actionHtml = withAction
+            ? `${next ? `<button class="role-status-btn" type="button" data-order-status="${order.id}" data-next-status="${next}">${escapeHtml(nextLabel)}</button>` : ""}${deliveryFailureToolHtml(order) || (!next ? "-" : "")}`
             : "-";
         return `
             <tr>
@@ -2079,8 +2141,8 @@ function renderRestaurantBuyerChart(orders = state.orders) {
                 legend: { display: false },
                 tooltip: {
                     backgroundColor: '#172335',
-                    titleFont: { family: '"Kantumruy Pro", sans-serif', size: 14 },
-                    bodyFont: { family: '"Kantumruy Pro", sans-serif', size: 14, weight: 'bold' },
+                    titleFont: { family: '"Battambang", sans-serif', size: 14 },
+                    bodyFont: { family: '"Battambang", sans-serif', size: 14, weight: 'bold' },
                     padding: 12,
                     cornerRadius: 8,
                     displayColors: false
@@ -2089,13 +2151,13 @@ function renderRestaurantBuyerChart(orders = state.orders) {
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: { precision: 0, font: { family: '"Kantumruy Pro", sans-serif' } },
+                    ticks: { precision: 0, font: { family: '"Battambang", sans-serif' } },
                     grid: { color: '#f1f5f9' },
                     border: { display: false }
                 },
                 x: {
                     grid: { display: false },
-                    ticks: { font: { family: '"Kantumruy Pro", sans-serif' } },
+                    ticks: { font: { family: '"Battambang", sans-serif' } },
                     border: { display: false }
                 }
             }
@@ -2165,13 +2227,13 @@ function renderRestaurantOrderTypeChart(orders = state.orders) {
                     labels: {
                         padding: 20,
                         usePointStyle: true,
-                        font: { family: '"Kantumruy Pro", sans-serif', size: 13 }
+                        font: { family: '"Battambang", sans-serif', size: 13 }
                     }
                 },
                 tooltip: {
                     backgroundColor: '#172335',
-                    titleFont: { family: '"Kantumruy Pro", sans-serif', size: 14 },
-                    bodyFont: { family: '"Kantumruy Pro", sans-serif', size: 14, weight: 'bold' },
+                    titleFont: { family: '"Battambang", sans-serif', size: 14 },
+                    bodyFont: { family: '"Battambang", sans-serif', size: 14, weight: 'bold' },
                     padding: 12,
                     cornerRadius: 8
                 }
@@ -2527,6 +2589,10 @@ function wireEvents() {
         uploadDeliveryPhoto(form);
     });
     document.body.addEventListener("change", (event) => {
+        if (event.target.closest(".delivery-failure-form select[name='reason']")) {
+            updateDeliveryWaitControls();
+            return;
+        }
         const input = event.target.closest(".delivery-photo-form input[type='file']");
         if (!input || !input.files?.length) return;
         const tool = input.closest(".delivery-photo-tool");

@@ -113,7 +113,7 @@
         const style = document.createElement("style");
         style.id = "deliveryArrivalAlertStyles";
         style.textContent = `
-            .delivery-arrival-overlay{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.46);opacity:0;pointer-events:none;transition:opacity .18s ease;font-family:Inter,system-ui,sans-serif}
+            .delivery-arrival-overlay{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.46);opacity:0;pointer-events:none;transition:opacity .18s ease;font-family:'Battambang',system-ui,sans-serif}
             .delivery-arrival-overlay.show{opacity:1;pointer-events:auto}
             .delivery-arrival-alert{width:min(430px,100%);display:grid;justify-items:center;text-align:center;gap:14px;border:1px solid #bbf7d0;border-radius:8px;padding:24px;color:#14532d;background:#f0fdf4;box-shadow:0 24px 70px rgba(15,23,42,.28);transform:translateY(14px) scale(.98);transition:transform .18s ease}
             .delivery-arrival-overlay.show .delivery-arrival-alert{transform:translateY(0) scale(1)}
@@ -253,6 +253,13 @@
             .delivery-rating-stars{display:inline-flex;gap:5px}
             .delivery-rating-star{width:36px;height:36px;border:1px solid #bbf7d0;border-radius:8px;color:#94a3b8;background:#fff;cursor:pointer;font-size:17px}
             .delivery-rating-star.active{color:#f59e0b;border-color:#facc15;background:#fffbeb}
+            .delivery-tip-choice{display:grid;gap:8px;border:1px solid #bbf7d0;border-radius:8px;padding:10px;background:#f7fee7}
+            .delivery-tip-choice strong{color:#14532d;font-size:13px;text-align:center}
+            .delivery-tip-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(92px,1.15fr);gap:8px}
+            .delivery-tip-chip{min-height:38px;border:1px solid #86efac;border-radius:8px;color:#14532d;background:#fff;font-weight:900;cursor:pointer}
+            .delivery-tip-chip.active,.delivery-tip-chip:hover{color:#fff;border-color:#16a34a;background:#16a34a}
+            .delivery-tip-custom{min-height:38px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;border:1px solid #86efac;border-radius:8px;padding:0 9px;color:#166534;background:#fff;font-size:12px;font-weight:900}
+            .delivery-tip-custom input{min-width:0;width:100%;border:0;outline:0;background:transparent;color:#14532d;font:inherit}
             .delivery-review-form textarea{width:100%;min-height:82px;resize:vertical;border:1px solid #bbf7d0;border-radius:8px;padding:10px 12px;color:#172335;background:#fff;font:inherit;line-height:1.45}
             .delivery-review-form textarea:focus{border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.16);outline:none}
             .delivery-review-upload{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px dashed #86efac;border-radius:8px;padding:10px;background:#f7fee7}
@@ -338,6 +345,23 @@
             const label = form.querySelector(".delivery-review-file");
             if (label) label.textContent = file ? file.name : "មិនទាន់ជ្រើសរូប";
         });
+
+        form.querySelectorAll(".delivery-tip-chip").forEach((button) => {
+            button.addEventListener("click", () => {
+                form.querySelectorAll(".delivery-tip-chip").forEach((chip) => chip.classList.remove("active"));
+                button.classList.add("active");
+                const input = form.querySelector("input[name='tip_amount']");
+                const custom = form.querySelector("input[name='custom_tip']");
+                if (input) input.value = String(button.dataset.tip || 0);
+                if (custom) custom.value = "";
+            });
+        });
+
+        form.querySelector("input[name='custom_tip']")?.addEventListener("input", (event) => {
+            form.querySelectorAll(".delivery-tip-chip").forEach((chip) => chip.classList.remove("active"));
+            const input = form.querySelector("input[name='tip_amount']");
+            if (input) input.value = String(event.currentTarget.value || 0);
+        });
     }
 
     async function submitDeliveryReview(event, order) {
@@ -363,9 +387,11 @@
         const user = currentUser();
         const comment = form.querySelector("textarea[name='comment']")?.value || "";
         const imageFile = form.querySelector("input[name='image']")?.files?.[0];
+        const tipAmount = Math.min(Math.max(Number(form.querySelector("input[name='tip_amount']")?.value || 0), 0), 100);
         formData.append("review_type", "delivery");
         formData.append("order_id", orderId);
         formData.append("rating", String(rating));
+        formData.append("tip_amount", String(Number.isFinite(tipAmount) ? tipAmount : 0));
         if (user?.id) formData.append("user_id", user.id);
         if (comment.trim()) formData.append("comment", comment.trim());
         if (imageFile) formData.append("image", imageFile);
@@ -417,6 +443,19 @@
                                 </button>
                             `).join("")}
                         </div>
+                    </div>
+                    <div class="delivery-tip-choice">
+                        <strong>Tip អ្នកដឹក</strong>
+                        <div class="delivery-tip-row">
+                            <button class="delivery-tip-chip active" type="button" data-tip="0">$0</button>
+                            <button class="delivery-tip-chip" type="button" data-tip="0.5">$0.50</button>
+                            <button class="delivery-tip-chip" type="button" data-tip="1">$1</button>
+                            <label class="delivery-tip-custom">
+                                <span>Custom</span>
+                                <input name="custom_tip" type="number" min="0" max="100" step="0.1" placeholder="0.00">
+                            </label>
+                        </div>
+                        <input name="tip_amount" type="hidden" value="0">
                     </div>
                     <textarea name="comment" placeholder="សរសេរមតិរបស់អ្នកក្រោយពេលទទួលបានម្ហូប..."></textarea>
                     <div class="delivery-review-upload">
@@ -497,10 +536,6 @@
         const orders = await fetchCandidateOrders();
         const deliveredOrder = orders.find((order) => shouldNotify(order));
         if (!deliveredOrder) return;
-        if (String(deliveredOrder.status || "") === "Arrived") {
-            showArrivalMessage(deliveredOrder);
-            return;
-        }
         showBlockingArrivalMessage(deliveredOrder);
     }
 

@@ -44,9 +44,41 @@ app = FastAPI(
     version=APP_VERSION,
 )
 
+
+UTF8_CONTENT_TYPES = (
+    "text/html",
+    "text/css",
+    "text/javascript",
+    "application/javascript",
+    "application/json",
+)
+
+
+@app.middleware("http")
+async def ensure_utf8_charset(request, call_next):
+    response = await call_next(request)
+    content_type = response.headers.get("content-type", "")
+    normalized = content_type.lower()
+    is_utf8_text = False
+    if content_type and "charset=" not in normalized:
+        if any(normalized.startswith(media_type) for media_type in UTF8_CONTENT_TYPES):
+            response.headers["content-type"] = f"{content_type}; charset=utf-8"
+            is_utf8_text = True
+    elif any(normalized.startswith(media_type) for media_type in UTF8_CONTENT_TYPES):
+        is_utf8_text = True
+    if is_utf8_text:
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=not CORS_ALLOW_ALL,
     allow_methods=["*"],
     allow_headers=["*"],

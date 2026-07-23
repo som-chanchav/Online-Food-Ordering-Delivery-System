@@ -563,7 +563,7 @@
         }
 
         function canReviewHistoryOrder(order) {
-            return ["Delivered", "Completed"].includes(String(order.status || ""));
+            return ["Arrived", "Delivered", "Completed"].includes(String(order.status || ""));
         }
 
         function historyOrderItems(order) {
@@ -650,7 +650,7 @@
             const orderId = historyOrderId(order);
             const items = historyOrderItems(order);
             document.querySelector("#historyOrderModalTitle").textContent = `Order ${order.order_code || orderId}`;
-            document.querySelector("#historyOrderModalSubtitle").textContent = `${order.status || "-"} â€¢ ${money(order.total)}`;
+            document.querySelector("#historyOrderModalSubtitle").textContent = `${order.status || "-"} • ${money(order.total)}`;
             document.querySelector("#historyModalPrintBtn").dataset.printInvoice = orderId;
             document.querySelector("#historyOrderModalBody").innerHTML = `
                 <div class="history-detail-grid">
@@ -906,7 +906,7 @@
             loadUserHistory();
         });
     </script>
-    <script src="/static/js/customer/delivery-arrival-alert.js?v=6"></script>
+    <script src="/static/js/customer/delivery-arrival-alert.js?v=arrival-tip-1"></script>
 </body>
 
 </html>

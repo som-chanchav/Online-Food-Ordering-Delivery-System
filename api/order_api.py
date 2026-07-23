@@ -56,6 +56,7 @@ ORDER_STATUSES = [
     "Confirmed",
     "Preparing",
     "Ready",
+    "Ready for Delivery",
     "Out for Delivery",
     "Delivering",
     "Arrived",
@@ -69,7 +70,27 @@ DELIVERY_ACCEPT_STATUSES = [
     "Confirmed",
     "Preparing",
     "Ready",
+    "Ready for Delivery",
     "Out for Delivery",
+    "Delivering",
+]
+
+DELIVERY_TERMINAL_STATUSES = [
+    "Cancelled",
+    "Delivered",
+    "Completed",
+    "Delivery Failed",
+]
+
+DELIVERY_DRIVER_VISIBLE_STATUSES = [
+    "Pending",
+    "Confirmed",
+    "Preparing",
+    "Ready",
+    "Ready for Delivery",
+    "Out for Delivery",
+    "Delivering",
+    "Arrived",
 ]
 
 PAYMENT_STATUSES = [
@@ -111,6 +132,36 @@ DELIVERY_FAILED_WARNINGS = {
     1: "You missed receiving your previous order.",
     2: "Please make sure someone is available before placing a new order.",
 }
+
+CUSTOMER_FAULT_FAILURE_KEYWORDS = (
+    "customer",
+    "answer",
+    "receive",
+    "refused",
+    "address",
+    "incorrect address",
+    "not at location",
+)
+
+OPERATIONAL_FAILURE_KEYWORDS = (
+    "food",
+    "wrong food",
+    "damaged",
+    "accident",
+    "motorcycle",
+    "restaurant",
+    "driver",
+    "bike",
+)
+
+
+def is_customer_fault_delivery_failure(reason: str) -> bool:
+    value = str(reason or "").strip().lower()
+    if not value:
+        return False
+    if any(keyword in value for keyword in OPERATIONAL_FAILURE_KEYWORDS):
+        return False
+    return any(keyword in value for keyword in CUSTOMER_FAULT_FAILURE_KEYWORDS)
 
 
 def loyalty_points_per_order(db: Any) -> int:
@@ -333,6 +384,27 @@ def order_driver_id(order: dict[str, Any]) -> str:
     return str(order.get("driver_id") or order.get("delivery_driver_id") or "").strip()
 
 
+def unassigned_delivery_driver_conditions() -> list[dict[str, Any]]:
+    return [
+        {
+            "$or": [
+                {"driver_id": {"$exists": False}},
+                {"driver_id": {"$in": [None, "", False]}},
+            ]
+        },
+        {
+            "$or": [
+                {"delivery_driver_id": {"$exists": False}},
+                {"delivery_driver_id": {"$in": [None, "", False]}},
+            ]
+        },
+    ]
+
+
+def unassigned_delivery_driver_query() -> dict[str, Any]:
+    return {"$and": unassigned_delivery_driver_conditions()}
+
+
 async def notify_unclaimed_delivery_order(order_id: str, delay_seconds: int = DELIVERY_UNCLAIMED_ALERT_SECONDS) -> None:
     await asyncio.sleep(delay_seconds)
     db = get_db()
@@ -349,11 +421,7 @@ async def notify_unclaimed_delivery_order(order_id: str, delay_seconds: int = DE
         {
             "_id": order_id,
             "status": {"$in": DELIVERY_ACCEPT_STATUSES},
-            "$or": [
-                {"driver_id": {"$exists": False}},
-                {"driver_id": ""},
-                {"driver_id": None},
-            ],
+            **unassigned_delivery_driver_query(),
             "delivery_unclaimed_alert_sent_at": {"$exists": False},
         },
         {"$set": {"delivery_unclaimed_alert_sent_at": now, "updated_at": now}},
@@ -1102,6 +1170,49 @@ def list_user_orders(user_id: str) -> dict[str, Any]:
     }
 
 
+@router.get("/driver/{driver_id}")
+def list_driver_orders(driver_id: str) -> dict[str, Any]:
+    db = get_db()
+    driver_id = str(driver_id or "").strip()
+
+    driver_matches: list[dict[str, Any]] = []
+    if driver_id:
+        driver_matches = [
+            {"driver_id": driver_id},
+            {"delivery_driver_id": driver_id},
+            {"driver_email": driver_id},
+        ]
+
+    unassigned_delivery_match = {
+        "$and": [
+            {"status": {"$in": DELIVERY_DRIVER_VISIBLE_STATUSES}},
+            *unassigned_delivery_driver_conditions(),
+        ]
+    }
+
+    rows = list(
+        db.orders.find({
+            "order_type": {"$regex": "^delivery$", "$options": "i"},
+            "status": {"$nin": DELIVERY_TERMINAL_STATUSES},
+            "$or": [
+                *driver_matches,
+                unassigned_delivery_match,
+            ]
+        }).sort("created_at", DESCENDING)
+    )
+
+    for row in rows:
+        if not order_driver_id(row) and str(row.get("status") or "") in {"Out for Delivery", "Delivering"}:
+            row["driver_original_status"] = row.get("status")
+            row["status"] = "Ready"
+        attach_order_details(row)
+
+    return {
+        "success": True,
+        "orders": serialize_docs(rows),
+    }
+
+
 @router.get("/code/{order_code}")
 def get_order_by_code(order_code: str) -> dict[str, Any]:
     db = get_db()
@@ -1613,7 +1724,7 @@ def accept_delivery_order(
     if str(order.get("order_type", "")).strip().lower() != "delivery":
         raise HTTPException(status_code=400, detail="Only delivery orders can be accepted")
 
-    current_driver_id = str(order.get("driver_id") or "")
+    current_driver_id = order_driver_id(order)
     if current_driver_id:
         if current_driver_id == driver_id:
             return {
@@ -1638,18 +1749,14 @@ def accept_delivery_order(
         {
             "_id": order_id,
             "status": {"$in": DELIVERY_ACCEPT_STATUSES},
-            "$or": [
-                {"driver_id": {"$exists": False}},
-                {"driver_id": ""},
-                {"driver_id": None},
-            ],
+            **unassigned_delivery_driver_query(),
         },
         {"$set": update_data},
     )
 
     if result.modified_count != 1:
         latest = db.orders.find_one({"_id": order_id}) or {}
-        latest_driver_id = str(latest.get("driver_id") or "")
+        latest_driver_id = order_driver_id(latest)
         if latest_driver_id == driver_id:
             return {
                 "success": True,
@@ -1846,30 +1953,40 @@ def mark_delivery_failed(
     assigned_driver_id = order_driver_id(order)
     if driver_id and assigned_driver_id and driver_id != assigned_driver_id:
         raise HTTPException(status_code=403, detail="This order belongs to another delivery staff")
-    if order.get("status") != "Arrived":
-        raise HTTPException(status_code=400, detail="Delivery can fail only after the driver has arrived")
-
-    remaining_seconds = seconds_until(order.get("waiting_deadline_at"))
-    if remaining_seconds > 0:
-        raise HTTPException(status_code=400, detail=f"Please wait {remaining_seconds} more seconds before marking delivery failed")
 
     reason = payload.reason.strip()
     if not reason:
         raise HTTPException(status_code=400, detail="Please choose a delivery failure reason")
 
-    contact_count = int(order.get("driver_call_count") or 0) + int(order.get("driver_chat_count") or 0)
-    if contact_count <= 0:
-        raise HTTPException(status_code=400, detail="Please call or chat with the customer before marking delivery failed")
-    if not order.get("delivery_photo_url"):
-        raise HTTPException(status_code=400, detail="Please upload a delivery evidence photo before marking delivery failed")
+    active_statuses = {"Pending", "Confirmed", "Preparing", "Ready", "Out for Delivery", "Delivering", "Arrived"}
+    if order.get("status") not in active_statuses:
+        raise HTTPException(status_code=400, detail="Only active delivery orders can be reported")
+
+    customer_fault = is_customer_fault_delivery_failure(reason)
+    if customer_fault:
+        if order.get("status") != "Arrived":
+            raise HTTPException(status_code=400, detail="Customer delivery failure can be recorded only after the driver has arrived")
+
+        remaining_seconds = seconds_until(order.get("waiting_deadline_at"))
+        if remaining_seconds > 0:
+            raise HTTPException(status_code=400, detail=f"Please wait {remaining_seconds} more seconds before marking delivery failed")
+
+        contact_count = int(order.get("driver_call_count") or 0) + int(order.get("driver_chat_count") or 0)
+        if contact_count <= 0:
+            raise HTTPException(status_code=400, detail="Please call or chat with the customer before marking delivery failed")
+        if not order.get("delivery_photo_url"):
+            raise HTTPException(status_code=400, detail="Please upload a delivery evidence photo before marking delivery failed")
 
     now = now_iso()
     waiting_duration = seconds_since(order.get("waiting_started_at") or order.get("arrival_time"))
     user_id = order.get("user_id")
-    failed_count = 1
+    failed_count = 0
     if user_id:
         user = db.users.find_one({"_id": str(user_id)}) or {}
-        failed_count = int(user.get("failed_delivery_count") or 0) + 1
+        failed_count = int(user.get("failed_delivery_count") or 0)
+
+    if customer_fault and user_id:
+        failed_count += 1
         db.users.update_one(
             {"_id": str(user_id)},
             {
@@ -1887,6 +2004,8 @@ def mark_delivery_failed(
         "delivery_failed_note": payload.note.strip(),
         "delivery_failed_at": now,
         "delivery_failed_by": driver_id,
+        "delivery_failed_customer_fault": customer_fault,
+        "delivery_issue_stage": "customer_handoff" if customer_fault else "driver_or_restaurant_issue",
         "waiting_duration_seconds": waiting_duration,
         "customer_failed_delivery_count": failed_count,
         "updated_at": now,
@@ -1903,14 +2022,19 @@ def mark_delivery_failed(
         details={
             "reason": reason,
             "note": payload.note.strip(),
+            "customer_fault": customer_fault,
             "failed_count": failed_count,
             "waiting_duration_seconds": waiting_duration,
         },
     )
 
-    customer_warning = DELIVERY_FAILED_WARNINGS.get(
-        failed_count,
-        "Cash on Delivery is disabled for your account. Please use Online Payment for your next order.",
+    customer_warning = (
+        DELIVERY_FAILED_WARNINGS.get(
+            failed_count,
+            "Cash on Delivery is disabled for your account. Please use Online Payment for your next order.",
+        )
+        if customer_fault
+        else "Our team is reviewing the delivery issue and will update you soon."
     )
     db.notifications.insert_many([
         {
@@ -1927,7 +2051,7 @@ def mark_delivery_failed(
             "user_id": "",
             "order_id": order_id,
             "title": "Delivery Failure Review",
-            "message": f"Order {order.get('order_code', order_id)} failed delivery: {reason}. Customer failed count: {failed_count}.",
+            "message": f"Order {order.get('order_code', order_id)} delivery issue: {reason}. Customer fault: {'Yes' if customer_fault else 'No'}.",
             "is_read": 0,
             "created_at": now,
         },
@@ -1969,7 +2093,17 @@ def delivery_failure_admin_action(
         raise HTTPException(status_code=400, detail="Admin action is available only for failed deliveries")
 
     action = payload.action.strip().lower().replace("-", "_")
-    allowed_actions = {"reviewed", "refund", "no_refund", "reset_failed_count", "enable_cod"}
+    allowed_actions = {
+        "reviewed",
+        "refund",
+        "no_refund",
+        "reset_failed_count",
+        "enable_cod",
+        "continue_delivery",
+        "remake_food",
+        "change_driver",
+        "cancel_order",
+    }
     if action not in allowed_actions:
         raise HTTPException(status_code=400, detail="Invalid delivery failure admin action")
 
@@ -2000,6 +2134,72 @@ def delivery_failure_admin_action(
         update_data["delivery_failure_admin_status"] = "Reviewed"
         db.orders.update_one({"_id": order_id}, {"$set": update_data})
         customer_message = f"Failed delivery {order.get('order_code', order_id)} was reviewed by admin."
+    elif action == "continue_delivery":
+        update_data.update({
+            "status": "Out for Delivery",
+            "delivery_failure_admin_status": "Continue Delivery",
+            "delivery_resumed_at": now,
+            "waiting_started_at": "",
+            "waiting_deadline_at": "",
+        })
+        db.orders.update_one({"_id": order_id}, {"$set": update_data})
+        customer_message = f"Order {order.get('order_code', order_id)} will continue delivery."
+    elif action == "remake_food":
+        update_data.update({
+            "status": "Preparing",
+            "delivery_failure_admin_status": "Remake Food",
+            "remake_requested_at": now,
+            "remake_requested_by": "Admin",
+            "waiting_started_at": "",
+            "waiting_deadline_at": "",
+        })
+        db.orders.update_one(
+            {"_id": order_id},
+            {
+                "$set": update_data,
+                "$unset": {
+                    "driver_id": "",
+                    "driver_name": "",
+                    "driver_email": "",
+                    "delivery_accepted_at": "",
+                    "arrival_time": "",
+                },
+            },
+        )
+        customer_message = f"Restaurant is preparing a new food set for order {order.get('order_code', order_id)}."
+    elif action == "change_driver":
+        update_data.update({
+            "status": "Ready",
+            "delivery_failure_admin_status": "Change Driver",
+            "driver_reassignment_requested_at": now,
+            "driver_reassignment_requested_by": "Admin",
+            "waiting_started_at": "",
+            "waiting_deadline_at": "",
+        })
+        db.orders.update_one(
+            {"_id": order_id},
+            {
+                "$set": update_data,
+                "$unset": {
+                    "driver_id": "",
+                    "driver_name": "",
+                    "driver_email": "",
+                    "delivery_accepted_at": "",
+                    "arrival_time": "",
+                },
+            },
+        )
+        customer_message = f"Admin is assigning a new delivery staff for order {order.get('order_code', order_id)}."
+    elif action == "cancel_order":
+        cancelled_order = apply_cancel_side_effects(db, order, order_id, cancelled_by="Admin")
+        update_data.update({
+            "status": "Cancelled",
+            "delivery_failure_admin_status": "Order Cancelled",
+            "delivery_failure_cancelled_at": now,
+        })
+        db.orders.update_one({"_id": order_id}, {"$set": update_data})
+        update_data = {**cancelled_order, **update_data}
+        customer_message = f"Order {order.get('order_code', order_id)} was cancelled after delivery issue review."
     else:
         update_data["delivery_failure_admin_status"] = "COD Enabled"
         update_data["customer_failed_delivery_count"] = 0
@@ -2037,7 +2237,7 @@ def delivery_failure_admin_action(
         "created_at": now,
     })
 
-    updated_order = {**order, **update_data}
+    updated_order = db.orders.find_one({"_id": order_id}) or {**order, **update_data}
     add_order_realtime_tasks(
         background_tasks,
         updated_order,
