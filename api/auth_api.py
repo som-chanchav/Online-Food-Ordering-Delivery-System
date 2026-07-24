@@ -404,8 +404,8 @@ def _get_google_redirect_uri(request: Request) -> str:
 
 @router.get("/google")
 def google_login(request: Request, platform: str | None = None):
-    redirect_uri = _get_google_redirect_uri(request)
     is_mobile = str(platform or "").strip().lower() in {"mobile", "app", "flutter"}
+    redirect_uri = _get_google_redirect_uri(request)
     params = {
         "response_type": "code",
         "client_id": GOOGLE_CLIENT_ID,
@@ -431,7 +431,11 @@ async def google_callback(
     def auth_redirect(params: dict[str, str]) -> RedirectResponse:
         if is_mobile:
             return RedirectResponse(url=f"storfoode://auth/google?{urlencode(params)}")
-        return RedirectResponse(url=f"/static/google_callback.html?{urlencode(params)}")
+        # The web login page already consumes the Google user payload, stores
+        # the signed-in user, and redirects to the correct role dashboard.
+        # The static callback page is reserved for popup/mobile hand-off and
+        # otherwise attempts to open the Flutter deep link.
+        return RedirectResponse(url=f"/login?{urlencode(params)}")
 
     if not code:
         return auth_redirect({"error": "google_auth_cancelled"})

@@ -149,7 +149,9 @@ function payoutRequestStatus(request) {
 }
 
 function pendingWithdrawalRequests() {
-    return (state.payoutRequests || []).filter((request) => payoutRequestStatus(request) === "Pending");
+    return (state.payoutRequests || []).filter((request) =>
+        ["Pending", "Processing"].includes(payoutRequestStatus(request))
+    );
 }
 
 function reviewRating(review) {
@@ -622,9 +624,10 @@ function renderWithdrawalRequestsPanel() {
 
     const requests = [...(state.payoutRequests || [])]
         .sort((left, right) => {
-            const leftPending = payoutRequestStatus(left) === "Pending" ? 0 : 1;
-            const rightPending = payoutRequestStatus(right) === "Pending" ? 0 : 1;
-            if (leftPending !== rightPending) return leftPending - rightPending;
+            const priority = { Pending: 0, Processing: 1, Completed: 2, Rejected: 3, Failed: 4 };
+            const leftPriority = priority[payoutRequestStatus(left)] ?? 9;
+            const rightPriority = priority[payoutRequestStatus(right)] ?? 9;
+            if (leftPriority !== rightPriority) return leftPriority - rightPriority;
             return String(right.created_at || "").localeCompare(String(left.created_at || ""));
         })
         .slice(0, 12);
@@ -656,6 +659,7 @@ function renderWithdrawalRequestsPanel() {
                     ${requests.map((request) => {
                         const status = payoutRequestStatus(request);
                         const isPending = status === "Pending";
+                        const isProcessing = status === "Processing";
                         return `
                             <tr>
                                 <td>${formatOrderDate(request.created_at || request.requested_at)}</td>
@@ -666,6 +670,7 @@ function renderWithdrawalRequestsPanel() {
                                 <td>
                                     <strong>${escapeHtml(request.bank_name || "Bank / E-Wallet")}</strong>
                                     <br><span>${escapeHtml(request.account_number || request.aba_account_number || "-")}</span>
+                                    ${request.payout_qr_url ? `<br><a href="${escapeHtml(request.payout_qr_url)}" target="_blank" rel="noopener">View payout QR</a>` : ""}
                                 </td>
                                 <td><strong>${money(request.amount)}</strong></td>
                                 <td><span class="badge ${statusClass(status)}">${escapeHtml(status)}</span></td>
@@ -675,7 +680,15 @@ function renderWithdrawalRequestsPanel() {
                                             <button class="withdrawal-decision-btn approve" type="button" data-withdrawal-action="approve" data-request-id="${escapeHtml(request.id)}">Approve</button>
                                             <button class="withdrawal-decision-btn reject" type="button" data-withdrawal-action="reject" data-request-id="${escapeHtml(request.id)}">Reject</button>
                                         </div>
-                                    ` : `<span>${escapeHtml(request.admin_note || request.completed_at || request.rejected_at || "-")}</span>`}
+                                    ` : isProcessing ? `
+                                        <div class="withdrawal-actions">
+                                            <input type="file" accept="image/jpeg,image/png,image/webp" data-payment-proof="${escapeHtml(request.id)}" aria-label="Payment proof">
+                                            <button class="withdrawal-decision-btn approve" type="button" data-withdrawal-action="pay" data-request-id="${escapeHtml(request.id)}">Mark Paid</button>
+                                        </div>
+                                    ` : `
+                                        ${request.payment_proof_url ? `<a href="${escapeHtml(request.payment_proof_url)}" target="_blank" rel="noopener">View payment proof</a><br>` : ""}
+                                        <span>${escapeHtml(request.payment_reference || request.admin_note || request.completed_at || request.rejected_at || "-")}</span>
+                                    `}
                                 </td>
                             </tr>
                         `;
@@ -730,19 +743,32 @@ function renderDashboardOverview() {
 async function handleWithdrawalDecision(button) {
     const requestId = button?.dataset.requestId;
     const action = button?.dataset.withdrawalAction;
-    if (!requestId || !["approve", "reject"].includes(action)) return;
+    if (!requestId || !["approve", "reject", "pay"].includes(action)) return;
 
     const note = action === "reject" ? prompt("Reason for rejecting this withdrawal request:") || "" : "";
+    const paymentReference = action === "pay" ? prompt("Enter bank/payment reference:") || "" : "";
+    const paymentProof = action === "pay"
+        ? document.querySelector(`[data-payment-proof="${CSS.escape(requestId)}"]`)?.files?.[0]
+        : null;
+    if (action === "pay" && (!paymentReference || !paymentProof)) {
+        toast("Payment reference and payment proof image are required.");
+        return;
+    }
     const originalText = button.textContent;
     document.querySelectorAll(`[data-request-id="${CSS.escape(requestId)}"]`).forEach((node) => {
         node.disabled = true;
     });
-    button.textContent = action === "approve" ? "Approving..." : "Rejecting...";
+    button.textContent = action === "approve" ? "Approving..." : action === "pay" ? "Saving payment..." : "Rejecting...";
 
     try {
+        const body = action === "pay" ? new FormData() : JSON.stringify({ note });
+        if (action === "pay") {
+            body.set("payment_reference", paymentReference);
+            body.set("payment_proof", paymentProof);
+        }
         const response = await api(`/users/driver/cashout-requests/${encodeURIComponent(requestId)}/${action}`, {
             method: "PATCH",
-            body: JSON.stringify({ note }),
+            body,
         });
         toast(response.message || "Withdrawal request updated");
         await loadDashboardData();

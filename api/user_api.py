@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from datetime import datetime
 import shutil
 import uuid
 import re
 from typing import Any
-from fastapi import APIRouter, Header, HTTPException, Request, UploadFile
+from zoneinfo import ZoneInfo
+from fastapi import APIRouter, File, Form, Header, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ValidationError
 from pymongo import ASCENDING
 
@@ -192,19 +194,15 @@ def delete_user(user_id: str) -> dict[str, Any]:
     db.users.delete_one({"_id": user_id})
     return {"success": True, "message": "User deleted successfully"}
 
-class CashoutRequest(BaseModel):
-    amount: float
-    user_id: str
-    bank_name: str = ""
-    account_name: str = ""
-    account_number: str = ""
-    aba_account_name: str = ""
-    aba_account_number: str = ""
-    note: str = ""
-
-
 class CashoutDecisionRequest(BaseModel):
     note: str = ""
+
+MIN_CASHOUT_AMOUNT = 5.0
+MAX_CASHOUTS_PER_DAY = 1
+RESERVED_CASHOUT_STATUSES = ["Pending", "Processing"]
+PAYOUT_IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+MAX_PAYOUT_IMAGE_BYTES = 5 * 1024 * 1024
+CAMBODIA_TIMEZONE = ZoneInfo("Asia/Phnom_Penh")
 
 
 def normalized_role_name(role_name: str | None) -> str:
@@ -216,17 +214,43 @@ def is_delivery_role(role_name: str | None) -> bool:
 
 
 def require_admin(db: Any, x_user_role: str | None = None, x_user_id: str | None = None) -> None:
-    if x_user_id:
-        user = db.users.find_one({"_id": str(x_user_id)})
-        if normalized_role_name(user.get("role_name") if user else "") == "admin":
-            return
-    if normalized_role_name(x_user_role) != "admin":
+    if not x_user_id:
+        raise HTTPException(status_code=403, detail="Admin login is required")
+    user = db.users.find_one({"_id": str(x_user_id)})
+    if normalized_role_name(user.get("role_name") if user else "") != "admin":
         raise HTTPException(status_code=403, detail="Only admin can manage withdrawal requests")
 
 
-def pending_cashout_total(db: Any, driver_id: str) -> float:
-    requests = db.payout_requests.find({"driver_id": driver_id, "status": "Pending"})
+def reserved_cashout_total(db: Any, driver_id: str) -> float:
+    requests = db.payout_requests.find({
+        "driver_id": driver_id,
+        "status": {"$in": RESERVED_CASHOUT_STATUSES},
+    })
     return round(sum(float(row.get("amount") or 0) for row in requests), 2)
+
+
+async def save_payout_image(image: UploadFile, prefix: str) -> str:
+    content_type = (image.content_type or "").lower()
+    if content_type not in PAYOUT_IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="QR/proof must be a JPG, PNG, or WEBP image")
+    content = await image.read(MAX_PAYOUT_IMAGE_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="QR/proof image is empty")
+    if len(content) > MAX_PAYOUT_IMAGE_BYTES:
+        raise HTTPException(status_code=400, detail="QR/proof image must not exceed 5 MB")
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    filename = f"{prefix}-{uuid.uuid4().hex}.{PAYOUT_IMAGE_TYPES[content_type]}"
+    (UPLOADS_DIR / filename).write_bytes(content)
+    return f"/uploads/{filename}"
+
+
+def today_cashout_count(db: Any, driver_id: str) -> int:
+    today = datetime.now(CAMBODIA_TIMEZONE).date().isoformat()
+    return db.payout_requests.count_documents({
+        "driver_id": driver_id,
+        "requested_date": today,
+        "status": {"$ne": "Rejected"},
+    })
 
 
 def serialize_cashout_request(row: dict[str, Any] | None) -> dict[str, Any]:
@@ -242,30 +266,59 @@ def cashout_requests_for_response(rows: list[dict[str, Any]]) -> list[dict[str, 
 
 
 @router.post("/driver/cashout")
-def driver_cashout(payload: CashoutRequest) -> dict[str, Any]:
+async def driver_cashout(
+    user_id: str = Form(...),
+    amount: float = Form(...),
+    bank_name: str = Form("ABA"),
+    account_name: str = Form(""),
+    account_number: str = Form(""),
+    note: str = Form(""),
+    use_saved_qr: bool = Form(False),
+    payout_qr: UploadFile | None = File(default=None),
+    x_user_id: str | None = Header(default=None),
+) -> dict[str, Any]:
     db = get_db()
-    user = db.users.find_one({"_id": payload.user_id})
+    user_id = str(user_id or "").strip()
+    if not x_user_id or str(x_user_id) != user_id:
+        raise HTTPException(status_code=403, detail="You can only request a withdrawal from your own wallet")
+    user = db.users.find_one({"_id": user_id})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     if not is_delivery_role(user.get("role_name")):
         raise HTTPException(status_code=403, detail="Only delivery staff can request cash-out")
     
-    amount = round(float(payload.amount or 0), 2)
+    amount = round(float(amount or 0), 2)
     wallet_balance = round(float(user.get("wallet_balance") or 0), 2)
-    pending_total = pending_cashout_total(db, payload.user_id)
-    available_balance = round(max(wallet_balance - pending_total, 0), 2)
-    if amount <= 0 or amount > available_balance:
-        raise HTTPException(status_code=400, detail="Invalid cash-out amount")
-    bank_name = str(payload.bank_name or "ABA").strip()[:80] or "ABA"
-    account_name = str(payload.account_name or payload.aba_account_name or "").strip()[:100]
-    account_number = str(payload.account_number or payload.aba_account_number or "").strip()[:60]
-    note = str(payload.note or "").strip()[:240]
+    reserved_total = reserved_cashout_total(db, user_id)
+    available_balance = round(max(wallet_balance - reserved_total, 0), 2)
+    if amount < MIN_CASHOUT_AMOUNT:
+        raise HTTPException(status_code=400, detail=f"Minimum withdrawal is ${MIN_CASHOUT_AMOUNT:.2f}")
+    if amount > available_balance:
+        raise HTTPException(status_code=400, detail="Withdrawal amount exceeds available wallet balance")
+    if today_cashout_count(db, user_id) >= MAX_CASHOUTS_PER_DAY:
+        raise HTTPException(status_code=400, detail="Only one withdrawal request is allowed per day")
+    bank_name = str(bank_name or "ABA").strip()[:80] or "ABA"
+    account_name = str(account_name or "").strip()[:100]
+    account_number = str(account_number or "").strip()[:60]
+    note = str(note or "").strip()[:240]
+    if not account_name or not account_number:
+        raise HTTPException(status_code=400, detail="Account name and account number are required")
+    payout_qr_url = str(user.get("payout_qr_url") or "") if use_saved_qr else ""
+    if payout_qr is not None and payout_qr.filename:
+        payout_qr_url = await save_payout_image(payout_qr, "payout-qr")
+        db.users.update_one(
+            {"_id": user_id},
+            {"$set": {"payout_qr_url": payout_qr_url, "updated_at": now_iso()}},
+        )
+    if not payout_qr_url:
+        raise HTTPException(status_code=400, detail="Upload a payout QR or use your saved QR")
         
     now = now_iso()
+    requested_date = datetime.now(CAMBODIA_TIMEZONE).date().isoformat()
 
     request_doc = {
         "_id": generate_object_id(),
-        "driver_id": payload.user_id,
+        "driver_id": user_id,
         "driver_name": user.get("name", ""),
         "driver_email": user.get("email", ""),
         "amount": amount,
@@ -275,7 +328,9 @@ def driver_cashout(payload: CashoutRequest) -> dict[str, Any]:
         "aba_account_name": account_name,
         "aba_account_number": account_number,
         "note": note,
+        "payout_qr_url": payout_qr_url,
         "status": "Pending",
+        "requested_date": requested_date,
         "requested_at": now,
         "created_at": now,
         "updated_at": now
@@ -284,7 +339,7 @@ def driver_cashout(payload: CashoutRequest) -> dict[str, Any]:
     
     db.notifications.insert_one({
         "_id": generate_object_id(),
-        "user_id": payload.user_id,
+        "user_id": user_id,
         "title": "Withdrawal request submitted",
         "message": f"Your withdrawal request for ${amount:.2f} is waiting for admin approval.",
         "is_read": 0,
@@ -297,6 +352,7 @@ def driver_cashout(payload: CashoutRequest) -> dict[str, Any]:
         "wallet_balance": wallet_balance,
         "available_balance": round(available_balance - amount, 2),
         "request": serialize_cashout_request(request_doc),
+        "saved_payout_qr_url": payout_qr_url,
     }
 
 
@@ -316,12 +372,15 @@ def list_driver_cashout_requests(
         query["status"] = str(status).strip().title()
 
     if role == "admin":
+        require_admin(db, x_user_role, x_user_id)
         if user_id:
             query["driver_id"] = str(user_id)
     else:
         driver_id = str(user_id or current_user_id or "")
         if not driver_id:
             raise HTTPException(status_code=403, detail="Login is required")
+        if not current_user_id or current_user_id != driver_id:
+            raise HTTPException(status_code=403, detail="You can only view your own withdrawal requests")
         user = db.users.find_one({"_id": driver_id})
         if not user or not is_delivery_role(user.get("role_name")):
             raise HTTPException(status_code=403, detail="Only delivery staff can view withdrawal requests")
@@ -333,13 +392,15 @@ def list_driver_cashout_requests(
     if query.get("driver_id"):
         driver = db.users.find_one({"_id": query["driver_id"]}) or {}
         wallet_balance = round(float(driver.get("wallet_balance") or 0), 2)
-        pending_total = pending_cashout_total(db, query["driver_id"])
+        pending_total = reserved_cashout_total(db, query["driver_id"])
     return {
         "success": True,
         "requests": cashout_requests_for_response(rows),
         "pending_total": round(pending_total, 2),
+        "reserved_total": round(pending_total, 2),
         "wallet_balance": wallet_balance,
         "available_balance": round(max(wallet_balance - pending_total, 0), 2),
+        "saved_payout_qr_url": str(driver.get("payout_qr_url") or "") if query.get("driver_id") else "",
     }
 
 
@@ -363,26 +424,86 @@ def approve_driver_cashout_request(
     if not driver:
         raise HTTPException(status_code=404, detail="Driver not found")
 
-    amount = round(float(request_doc.get("amount") or 0), 2)
-    wallet_balance = round(float(driver.get("wallet_balance") or 0), 2)
-    if amount <= 0 or amount > wallet_balance:
-        raise HTTPException(status_code=400, detail="Driver wallet balance is not enough for this withdrawal")
-
     now = now_iso()
     admin_id = str(x_user_id or "")
     note = str((payload.note if payload else "") or "").strip()[:240]
-    db.users.update_one(
-        {"_id": driver_id},
-        {"$inc": {"wallet_balance": -amount}, "$set": {"updated_at": now}},
-    )
-    db.payout_requests.update_one(
-        {"_id": request_id},
+    approval = db.payout_requests.update_one(
+        {"_id": request_id, "status": "Pending"},
         {"$set": {
-            "status": "Completed",
+            "status": "Processing",
             "approved_by": admin_id,
             "approved_at": now,
-            "completed_at": now,
             "admin_note": note,
+            "updated_at": now,
+        }},
+    )
+    if approval.modified_count != 1:
+        raise HTTPException(status_code=409, detail="This withdrawal was already processed")
+    db.notifications.insert_one({
+        "_id": generate_object_id(),
+        "user_id": driver_id,
+        "title": "Withdrawal approved",
+        "message": f"Your withdrawal request for ${float(request_doc.get('amount') or 0):.2f} is being processed.",
+        "is_read": 0,
+        "created_at": now,
+    })
+    updated = db.payout_requests.find_one({"_id": request_id})
+    return {
+        "success": True,
+        "message": "Withdrawal approved and moved to Processing.",
+        "request": serialize_cashout_request(updated),
+    }
+
+
+@router.patch("/driver/cashout-requests/{request_id}/pay")
+async def pay_driver_cashout_request(
+    request_id: str,
+    payment_reference: str = Form(""),
+    note: str = Form(""),
+    payment_proof: UploadFile = File(...),
+    x_user_role: str | None = Header(default=None),
+    x_user_id: str | None = Header(default=None),
+) -> dict[str, Any]:
+    db = get_db()
+    require_admin(db, x_user_role, x_user_id)
+    request_doc = db.payout_requests.find_one({"_id": request_id})
+    if not request_doc:
+        raise HTTPException(status_code=404, detail="Withdrawal request not found")
+    if request_doc.get("status") != "Processing":
+        raise HTTPException(status_code=400, detail="Only processing withdrawals can be marked as paid")
+    payment_reference = str(payment_reference or "").strip()[:120]
+    if not payment_reference:
+        raise HTTPException(status_code=400, detail="Payment reference is required")
+    proof_url = await save_payout_image(payment_proof, "payout-proof")
+    amount = round(float(request_doc.get("amount") or 0), 2)
+    driver_id = str(request_doc.get("driver_id") or "")
+    now = now_iso()
+    claim = db.payout_requests.update_one(
+        {"_id": request_id, "status": "Processing"},
+        {"$set": {"status": "Finalizing", "updated_at": now}},
+    )
+    if claim.modified_count != 1:
+        raise HTTPException(status_code=409, detail="This withdrawal is already being processed")
+    result = db.users.update_one(
+        {"_id": driver_id, "wallet_balance": {"$gte": amount}},
+        {"$inc": {"wallet_balance": -amount}, "$set": {"updated_at": now}},
+    )
+    if result.modified_count != 1:
+        db.payout_requests.update_one(
+            {"_id": request_id, "status": "Finalizing"},
+            {"$set": {"status": "Processing", "updated_at": now}},
+        )
+        raise HTTPException(status_code=400, detail="Driver wallet balance is not enough for this payment")
+    db.payout_requests.update_one(
+        {"_id": request_id, "status": "Finalizing"},
+        {"$set": {
+            "status": "Completed",
+            "paid_by": str(x_user_id or ""),
+            "paid_at": now,
+            "payment_reference": payment_reference,
+            "payment_proof_url": proof_url,
+            "payment_note": str(note or "").strip()[:240],
+            "completed_at": now,
             "updated_at": now,
         }},
     )
@@ -391,9 +512,10 @@ def approve_driver_cashout_request(
         "user_id": driver_id,
         "type": "driver_withdrawal_completed",
         "transaction_type": "cashout",
+        "payout_request_id": request_id,
         "amount": -amount,
         "points": 0,
-        "description": f"Withdrawal completed via {request_doc.get('bank_name') or 'bank/e-wallet'}",
+        "description": f"Withdrawal paid via {request_doc.get('bank_name') or 'bank/e-wallet'}",
         "status": "Completed",
         "created_at": now,
     })
@@ -401,16 +523,17 @@ def approve_driver_cashout_request(
         "_id": generate_object_id(),
         "user_id": driver_id,
         "title": "Withdrawal completed",
-        "message": f"Your withdrawal request for ${amount:.2f} has been approved.",
+        "message": f"Admin sent ${amount:.2f}. Your withdrawal is completed.",
         "is_read": 0,
         "created_at": now,
     })
     updated = db.payout_requests.find_one({"_id": request_id})
+    driver = db.users.find_one({"_id": driver_id}) or {}
     return {
         "success": True,
-        "message": "Withdrawal request approved and wallet balance deducted.",
+        "message": "Payment recorded and withdrawal completed.",
         "request": serialize_cashout_request(updated),
-        "wallet_balance": round(wallet_balance - amount, 2),
+        "wallet_balance": round(float(driver.get("wallet_balance") or 0), 2),
     }
 
 
