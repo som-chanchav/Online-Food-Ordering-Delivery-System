@@ -530,10 +530,13 @@ function saveCart(options = {}) {
     const cartCount = document.querySelector("#cartCount");
     const mobileCartCount = document.querySelector("#mobileCartCount");
     const mobileCartTotal = document.querySelector("#mobileCartTotal");
+    const mobileCartBar = document.querySelector("#mobileCartBar");
 
     if (cartCount) cartCount.textContent = count;
     if (mobileCartCount) mobileCartCount.textContent = count;
     if (mobileCartTotal) mobileCartTotal.textContent = money(checkoutGrandTotal());
+    if (mobileCartBar) mobileCartBar.hidden = count === 0;
+    document.body.classList.toggle("has-mobile-cart", count > 0);
     renderCheckoutSummary();
     const cartModal = document.querySelector("#cartModal");
     if (!cartModal?.hasAttribute("hidden")) {
@@ -1365,6 +1368,7 @@ function setHomeBannerSlide(index) {
 
 function startHomeBannerTimer() {
     window.clearInterval(homeBannerTimer);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     if ((state.banners || []).length <= 1) return;
     homeBannerTimer = window.setInterval(() => setHomeBannerSlide(state.bannerIndex + 1), 5000);
 }
@@ -1660,7 +1664,10 @@ function foodCardTemplate(food) {
                 ${inStock ? `<span class="product-badge"><i class="fas fa-clock"></i> ${speed} • ${escapeHtml(deliveryTime)}</span>` : `<span class="product-badge" style="color: #dc143c;"><i class="fas fa-times-circle"></i> អស់ស្តុក</span>`}
             </div>
             <div class="product-actions">
-                <button class="add-to-cart-btn" type="button" data-add="${escapeHtml(food.id)}" ${!inStock ? "disabled" : ""}>
+                <button class="add-to-cart-btn" type="button" data-add="${escapeHtml(food.id)}"
+                    aria-label="${inStock ? `Add ${escapeHtml(food.name)} to cart` : `${escapeHtml(food.name)} is out of stock`}"
+                    title="${inStock ? `Add ${escapeHtml(food.name)} to cart` : `${escapeHtml(food.name)} is out of stock`}"
+                    ${!inStock ? "disabled" : ""}>
                     <i class="fas fa-shopping-cart"></i>
                     ${inStock ? "ដាក់ក្នុងកន្ត្រក" : "អស់ស្តុក"}
                 </button>
