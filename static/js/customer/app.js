@@ -1,5 +1,44 @@
 const API = "/api";
-const AUTO_PAYMENT_CHECK_DELAY_MS = 3000;
+const AUTO_PAYMENT_CHECK_DELAY_MS = 30000;
+
+function prepareBakongCheckButton(box, buttonId, checkAgain) {
+    if (!box) return null;
+    let button = document.querySelector(`#${buttonId}`);
+    if (!button) {
+        button = document.createElement("button");
+        button.id = buttonId;
+        button.type = "button";
+        button.className = "bakong-check-btn";
+        box.appendChild(button);
+    }
+    window.clearInterval(button._cooldownTimer);
+    button.hidden = true;
+    button.disabled = false;
+    button.textContent = "ខ្ញុំបានបង់រួច — ពិនិត្យម្ដងទៀត";
+    button.onclick = checkAgain;
+    return button;
+}
+
+function showBakongCheckButton(buttonId, retryAfter = 30) {
+    const button = document.querySelector(`#${buttonId}`);
+    if (!button) return;
+    window.clearInterval(button._cooldownTimer);
+    button.hidden = false;
+    let remaining = Math.max(0, Number(retryAfter) || 0);
+    const render = () => {
+        button.disabled = remaining > 0;
+        button.textContent = remaining > 0
+            ? `អាចពិនិត្យម្ដងទៀតក្នុង ${remaining} វិនាទី`
+            : "ខ្ញុំបានបង់រួច — ពិនិត្យម្ដងទៀត";
+    };
+    render();
+    if (!remaining) return;
+    button._cooldownTimer = window.setInterval(() => {
+        remaining -= 1;
+        render();
+        if (remaining <= 0) window.clearInterval(button._cooldownTimer);
+    }, 1000);
+}
 const DELIVERY_FEE = 0.01;
 const FREE_DELIVERY_ITEM_COUNT = 3;
 const MONTHLY_FREE_DELIVERY_PRICE = 5;
@@ -48,9 +87,68 @@ const state = {
     notificationTimer: null,
 };
 
+// A profile saved before Bearer authentication was introduced is not a valid
+// session. Clear it early so checkout cannot fail later with a hidden 401.
+if (state.user && !localStorage.getItem("of_access_token")) {
+    state.user = null;
+    localStorage.removeItem("of_user");
+    sessionStorage.setItem("of_auth_notice", "Please log in again to continue securely.");
+}
+
 let customerVoiceAudioContext = null;
 let customerVoiceAudioUnlocked = false;
 let homeBannerTimer = null;
+let homepageLoaderFailsafe = null;
+let homepageLoaderMinimumTimer = null;
+let homepageLoaderStartedAt = 0;
+
+const HOMEPAGE_LOADER_MINIMUM_MS = 2000;
+
+function setupHomepageInitialLoader() {
+    const loader = document.querySelector("#homepageInitialLoader");
+    if (!loader) return;
+
+    homepageLoaderStartedAt = performance.now();
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const animation = loader.querySelector("dotlottie-wc");
+        animation?.removeAttribute("autoplay");
+        animation?.removeAttribute("loop");
+    }
+
+    window.clearTimeout(homepageLoaderFailsafe);
+    window.clearTimeout(homepageLoaderMinimumTimer);
+    homepageLoaderMinimumTimer = null;
+    homepageLoaderFailsafe = window.setTimeout(() => hideHomepageInitialLoader(true), 12000);
+}
+
+function hideHomepageInitialLoader(force = false) {
+    const loader = document.querySelector("#homepageInitialLoader");
+    if (!loader) return;
+
+    if (!force && homepageLoaderStartedAt) {
+        const remaining = HOMEPAGE_LOADER_MINIMUM_MS - (performance.now() - homepageLoaderStartedAt);
+        if (remaining > 0) {
+            if (!homepageLoaderMinimumTimer) {
+                homepageLoaderMinimumTimer = window.setTimeout(() => {
+                    homepageLoaderMinimumTimer = null;
+                    hideHomepageInitialLoader();
+                }, remaining);
+            }
+            return;
+        }
+    }
+
+    window.clearTimeout(homepageLoaderFailsafe);
+    window.clearTimeout(homepageLoaderMinimumTimer);
+    homepageLoaderFailsafe = null;
+    homepageLoaderMinimumTimer = null;
+    document.body?.setAttribute("aria-busy", "false");
+    if (loader.classList.contains("is-leaving")) return;
+
+    loader.classList.add("is-leaving");
+    window.setTimeout(() => loader.remove(), 350);
+}
 
 const views = {
     menu: document.querySelector("#menuView"),
@@ -127,6 +225,8 @@ function toast(message) {
 
 async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
+    const token = localStorage.getItem("of_access_token");
+    if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
     Object.keys(headers).forEach((key) => {
         if (headers[key] === undefined) delete headers[key];
     });
@@ -149,6 +249,19 @@ async function api(path, options = {}) {
     } catch (error) {
         const type = response.headers.get("content-type") || "unknown";
         throw new Error(`API returned non-JSON for ${path} (${response.status} ${type}) from ${url}.`);
+    }
+    if (response.status === 401 && !path.startsWith("/auth/")) {
+        localStorage.removeItem("of_user");
+        localStorage.removeItem("of_access_token");
+        state.user = null;
+        accountLabel();
+        const isPublicHomepage = window.location.pathname === "/" || window.location.pathname === "/index.html";
+        if (!isPublicHomepage) {
+            sessionStorage.setItem("of_auth_notice", "Your session expired. Please log in again.");
+            const next = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+            window.location.href = `/login?next=${encodeURIComponent(next)}`;
+        }
+        throw new Error("Your session expired. Please log in again.");
     }
     if (!response.ok || data.success === false) {
         throw new Error(data.error || data.detail || "Request failed");
@@ -1215,6 +1328,7 @@ function bindAccountDropdown(root = document) {
 function logout() {
     state.user = null;
     localStorage.removeItem("of_user");
+    localStorage.removeItem("of_access_token");
     toast("You have been logged out.");
     window.location.href = "/";
 }
@@ -1700,6 +1814,7 @@ function showQuickPayBakong(order) {
     document.querySelector("#quickPayBakongQrImage").src = qrImageUrl(payment.bakong_qr);
     const loading = document.querySelector("#quickPayBakongLoading strong");
     if (loading) loading.textContent = "កំពុងរង់ចាំការទូទាត់...";
+    prepareBakongCheckButton(box, "quickPayBakongCheckBtn", () => checkQuickPayBakong(order.id, true));
     setQuickPayBakongStatus(payment.payment_status === "Paid" ? "Paid" : "Waiting", payment.payment_status === "Paid" ? "paid" : "");
 }
 
@@ -1724,7 +1839,13 @@ async function checkQuickPayBakong(orderId, showErrors = false) {
             openPaymentSuccess(data.order);
             return true;
         }
+        if (data.polling_paused) {
+            clearQuickPayBakongPolling();
+            setQuickPayBakongStatus(data.check_error || "Payment verification is temporarily paused", "error");
+            return "paused";
+        }
         setQuickPayBakongStatus("Waiting");
+        showBakongCheckButton("quickPayBakongCheckBtn", data.retry_after);
     } catch (error) {
         setQuickPayBakongStatus(error.message || "Check failed", "error");
         if (showErrors) toast(error.message);
@@ -1734,16 +1855,10 @@ async function checkQuickPayBakong(orderId, showErrors = false) {
 
 function startQuickPayBakongPolling(orderId) {
     clearQuickPayBakongPolling();
-    let attempts = 0;
-    checkQuickPayBakong(orderId, true);
-    state.quickPay.bakongTimer = window.setInterval(async () => {
-        attempts += 1;
-        const paid = await checkQuickPayBakong(orderId);
-        if (paid || attempts >= 36) {
-            clearQuickPayBakongPolling();
-            if (!paid) setQuickPayBakongStatus("Still pending");
-        }
-    }, 5000);
+    state.quickPay.bakongTimer = window.setTimeout(
+        () => checkQuickPayBakong(orderId, true),
+        AUTO_PAYMENT_CHECK_DELAY_MS,
+    );
 }
 
 async function confirmQuickPay() {
@@ -2150,6 +2265,11 @@ function showBakongPayment(order) {
     document.querySelector("#bakongQrImage").src = qrImageUrl(payment.bakong_qr);
     const loading = document.querySelector("#bakongQrLoading strong");
     if (loading) loading.textContent = "កំពុងរង់ចាំការទូទាត់...";
+    prepareBakongCheckButton(
+        document.querySelector("#bakongPaymentBox"),
+        "bakongManualCheckBtn",
+        () => checkBakongPayment(order.id, true),
+    );
     setBakongStatus(payment.payment_status === "Paid" ? "Paid" : "Waiting", payment.payment_status === "Paid" ? "paid" : "");
 }
 
@@ -2168,7 +2288,13 @@ async function checkBakongPayment(orderId, showErrors = false) {
             openPaymentSuccess(data.order);
             return true;
         }
+        if (data.polling_paused) {
+            clearBakongPolling();
+            setBakongStatus(data.check_error || "Payment verification is temporarily paused", "error");
+            return "paused";
+        }
         setBakongStatus("Waiting");
+        showBakongCheckButton("bakongManualCheckBtn", data.retry_after);
     } catch (error) {
         setBakongStatus(error.message || "Check failed", "error");
         if (showErrors) toast(error.message);
@@ -2178,20 +2304,10 @@ async function checkBakongPayment(orderId, showErrors = false) {
 
 function startBakongPolling(orderId) {
     clearBakongPolling();
-    let attempts = 0;
-    state.bakongTimer = window.setTimeout(async () => {
-        const paid = await checkBakongPayment(orderId, true);
-        if (paid) return;
-
-        state.bakongTimer = window.setInterval(async () => {
-            attempts += 1;
-            const paid = await checkBakongPayment(orderId);
-            if (paid || attempts >= 36) {
-                clearBakongPolling();
-                if (!paid) setBakongStatus("Still pending");
-            }
-        }, 5000);
-    }, AUTO_PAYMENT_CHECK_DELAY_MS);
+    state.bakongTimer = window.setTimeout(
+        () => checkBakongPayment(orderId, true),
+        AUTO_PAYMENT_CHECK_DELAY_MS,
+    );
 }
 
 async function placeOrder() {
@@ -2259,6 +2375,11 @@ function toggleFavorite(foodId) {
 }
 
 async function loadOrders(phone = "") {
+    if (!currentUserId()) {
+        state.orders = [];
+        renderOrders();
+        return [];
+    }
     const query = phone ? `?phone=${encodeURIComponent(phone)}` : "";
     const data = await api(`/orders${query}`);
     state.orders = data.orders;
@@ -2694,6 +2815,7 @@ function showCheckoutModalBakong(order) {
     document.querySelector("#checkoutModalBakongQrImage").src = qrImageUrl(payment.bakong_qr);
     const loading = document.querySelector("#checkoutModalBakongLoading strong");
     if (loading) loading.textContent = "កំពុងរង់ចាំការទូទាត់...";
+    prepareBakongCheckButton(box, "checkoutModalBakongCheckBtn", () => checkCartModalBakongPayment(order.id, true));
     setCheckoutModalBakongStatus(payment.payment_status === "Paid" ? "Paid" : "Waiting", payment.payment_status === "Paid" ? "paid" : "");
 }
 
@@ -2716,7 +2838,13 @@ async function checkCartModalBakongPayment(orderId, showErrors = false) {
             openPaymentSuccess(data.order);
             return true;
         }
+        if (data.polling_paused) {
+            clearCartModalBakongPolling();
+            setCheckoutModalBakongStatus(data.check_error || "Payment verification is temporarily paused", "error");
+            return "paused";
+        }
         setCheckoutModalBakongStatus("Waiting");
+        showBakongCheckButton("checkoutModalBakongCheckBtn", data.retry_after);
     } catch (error) {
         setCheckoutModalBakongStatus(error.message || "Check failed", "error");
         if (showErrors) toast(error.message);
@@ -2731,16 +2859,10 @@ function clearCartModalBakongPolling() {
 
 function startCartModalBakongPolling(orderId) {
     clearCartModalBakongPolling();
-    let attempts = 0;
-    checkCartModalBakongPayment(orderId, true);
-    state.cartModal.bakongTimer = window.setInterval(async () => {
-        attempts += 1;
-        const paid = await checkCartModalBakongPayment(orderId);
-        if (paid || attempts >= 36) {
-            clearCartModalBakongPolling();
-            if (!paid) setCheckoutModalBakongStatus("Still pending");
-        }
-    }, 5000);
+    state.cartModal.bakongTimer = window.setTimeout(
+        () => checkCartModalBakongPayment(orderId, true),
+        AUTO_PAYMENT_CHECK_DELAY_MS,
+    );
 }
 
 async function buyNowFromModal() {
@@ -2787,6 +2909,7 @@ async function buyNowFromModal() {
 }
 
 async function init() {
+    setupHomepageInitialLoader();
     if (window.location.pathname.startsWith("/login")) handleGoogleLogin();
     accountLabel();
     await loadCustomerStorage();
@@ -2806,22 +2929,29 @@ async function init() {
     }
 
     if (views.menu) {
-        if (window.location.hash === "#cart") {
-            window.location.replace("/checkout.html");
-            return;
-        }
         try {
+            if (window.location.hash === "#cart") {
+                window.location.replace("/checkout.html");
+                return;
+            }
             await loadMenu();
             await loadOrders();
             const requestedView = new URLSearchParams(window.location.search).get("view");
             if (views[requestedView]) showView(requestedView);
         } catch (error) {
             toast(error.message);
+        } finally {
+            hideHomepageInitialLoader();
         }
     }
 }
 
-init();
+init()
+    .catch((error) => {
+        console.error("Customer page initialization failed:", error);
+        toast(error.message || "មិនអាចទាញយកទិន្នន័យបានទេ");
+    })
+    .finally(hideHomepageInitialLoader);
 
 function customerRealtimeUserId() {
     return String(state.user?.id || state.user?._id || state.user?.user_id || "").trim();
@@ -2903,6 +3033,7 @@ function setupCustomerWebSocket() {
         user_id: customerRealtimeUserId(),
         name: state.user?.name || state.user?.email || "",
     });
+    params.set('token', localStorage.getItem('of_access_token') || '');
     const wsUrl = protocol + '//' + window.location.host + '/ws?' + params.toString();
     let ws = new WebSocket(wsUrl);
 

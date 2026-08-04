@@ -22,6 +22,11 @@ APP_TITLE = "Online Food Ordering & Delivery + POS API"
 APP_DESCRIPTION = "FastAPI backend for the SAD Online Food Ordering System."
 APP_VERSION = "3.1.0"
 
+AUTH_SECRET = os.getenv("AUTH_SECRET", "development-only-change-this-secret")
+AUTH_TOKEN_EXPIRE_MINUTES = int(os.getenv("AUTH_TOKEN_EXPIRE_MINUTES", "480"))
+BAKONG_WEBHOOK_SECRET = os.getenv("BAKONG_WEBHOOK_SECRET", "")
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
+
 CORS_ORIGINS_RAW = os.getenv("CORS_ORIGINS", "http://127.0.0.1:8001,http://localhost:8001").strip()
 CORS_ALLOW_ALL = CORS_ORIGINS_RAW == "*"
 CORS_ORIGINS = ["*"] if CORS_ALLOW_ALL else [

@@ -6,7 +6,8 @@ from datetime import date, datetime
 from typing import Any
 
 from bson import ObjectId
-from fastapi import APIRouter, Header, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, UploadFile
+from api.security import require_admin
 from pymongo import ASCENDING, DESCENDING
 
 from config import UPLOADS_DIR
@@ -180,13 +181,12 @@ def list_public_banners() -> dict[str, Any]:
     return {"success": True, "banners": _serialize_banners(rows[:8])}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_admin)])
 async def create_banner(
     request: Request,
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     data, image_file = await _read_banner_payload(request)
     db = get_db()
 
@@ -218,14 +218,13 @@ async def create_banner(
     return {"success": True, "banner": _serialize_banner(_enrich_banner(doc, db))}
 
 
-@router.put("/{banner_id}")
+@router.put("/{banner_id}", dependencies=[Depends(require_admin)])
 async def update_banner(
     banner_id: str,
     request: Request,
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     data, image_file = await _read_banner_payload(request)
     db = get_db()
     query = _id_query(banner_id)
@@ -264,13 +263,12 @@ async def update_banner(
     return {"success": True, "banner": _serialize_banner(_enrich_banner(banner, db))}
 
 
-@router.delete("/{banner_id}")
+@router.delete("/{banner_id}", dependencies=[Depends(require_admin)])
 def delete_banner(
     banner_id: str,
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     result = get_db().banners.delete_one(_id_query(banner_id))
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Banner not found")

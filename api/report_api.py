@@ -8,7 +8,8 @@ from datetime import datetime
 from typing import Any
 from xml.sax.saxutils import escape
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
+from api.security import require_management
 from fastapi.responses import Response, StreamingResponse
 from pymongo import DESCENDING
 
@@ -472,7 +473,7 @@ def titled_export_rows(period: str, headers: list[str], rows: list[list[Any]]) -
     ]
 
 
-@router.get("/dashboard/summary")
+@router.get("/dashboard/summary", dependencies=[Depends(require_management)])
 def dashboard_summary() -> dict[str, Any]:
     db = get_db()
     today = datetime.now().strftime("%Y-%m-%d")
@@ -504,17 +505,17 @@ def dashboard_summary() -> dict[str, Any]:
     }
 
 
-@router.get("/reports/sales")
+@router.get("/reports/sales", dependencies=[Depends(require_management)])
 def sales_report(period: str = Query("daily", pattern="^(daily|monthly|yearly)$")) -> dict[str, Any]:
     return {"success": True, "sales": build_sales_report_rows(period)}
 
 
-@router.get("/reports/overview")
+@router.get("/reports/overview", dependencies=[Depends(require_management)])
 def report_overview() -> dict[str, Any]:
     return {"success": True, "overview": build_report_overview()}
 
 
-@router.get("/reports/sales/export/csv")
+@router.get("/reports/sales/export/csv", dependencies=[Depends(require_management)])
 def export_sales_csv(period: str = Query("daily", pattern="^(daily|monthly|yearly)$")) -> StreamingResponse:
     headers = [
         REPORT_PERIOD_LABELS[period],
@@ -553,7 +554,7 @@ def export_sales_csv(period: str = Query("daily", pattern="^(daily|monthly|yearl
     )
 
 
-@router.get("/reports/sales/export/excel")
+@router.get("/reports/sales/export/excel", dependencies=[Depends(require_management)])
 def export_sales_excel(period: str = Query("daily", pattern="^(daily|monthly|yearly)$")) -> Response:
     sales_headers = [
         REPORT_PERIOD_LABELS[period],
@@ -595,12 +596,12 @@ def export_sales_excel(period: str = Query("daily", pattern="^(daily|monthly|yea
     )
 
 
-@router.get("/reports/best-selling")
+@router.get("/reports/best-selling", dependencies=[Depends(require_management)])
 def best_selling_report(limit: int = 10) -> dict[str, Any]:
     return {"success": True, "best_selling": build_best_selling_rows(limit)}
 
 
-@router.get("/reports/finance")
+@router.get("/reports/finance", dependencies=[Depends(require_management)])
 def finance_report() -> dict[str, Any]:
     db = get_db()
     total_revenue = sum(float(order.get("total", 0)) for order in db.orders.find({"status": {"$ne": "Cancelled"}}))
@@ -636,7 +637,7 @@ def finance_report() -> dict[str, Any]:
     }
 
 
-@router.get("/export/json")
+@router.get("/export/json", dependencies=[Depends(require_management)])
 def export_json() -> dict[str, Any]:
     db = get_db()
     collections = [

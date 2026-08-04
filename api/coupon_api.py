@@ -3,7 +3,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
+from api.security import require_admin
 from pydantic import BaseModel
 from pymongo import DESCENDING
 from pymongo.errors import DuplicateKeyError
@@ -151,13 +152,12 @@ def validate_coupon(payload: CouponValidateRequest) -> dict[str, Any]:
     }
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_admin)])
 def create_coupon(
     payload: CouponBase,
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     _validate_coupon_payload(payload)
     db = get_db()
     code = _clean_coupon_code(payload.code)
@@ -184,14 +184,13 @@ def create_coupon(
         raise HTTPException(status_code=400, detail="Coupon code already exists") from None
 
 
-@router.put("/{coupon_id}")
+@router.put("/{coupon_id}", dependencies=[Depends(require_admin)])
 def update_coupon(
     coupon_id: str,
     payload: CouponUpdate,
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     db = get_db()
     coupon = db.coupons.find_one({"_id": coupon_id})
     if not coupon:
@@ -206,13 +205,12 @@ def update_coupon(
     return {"success": True, "coupon": serialize_doc(coupon)}
 
 
-@router.delete("/{coupon_id}")
+@router.delete("/{coupon_id}", dependencies=[Depends(require_admin)])
 def delete_coupon(
     coupon_id: str,
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     db = get_db()
     db.coupons.delete_one({"_id": coupon_id})
     return {"success": True}

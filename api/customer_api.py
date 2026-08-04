@@ -5,7 +5,8 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from api.security import require_owner_or_roles
 from pydantic import BaseModel, Field
 
 from config import UPLOADS_DIR
@@ -98,7 +99,7 @@ def wallet_summary(db: Any, user_id: str) -> dict[str, Any]:
     }
 
 
-@router.get("/{user_id}")
+@router.get("/{user_id}", dependencies=[Depends(require_owner_or_roles("admin"))])
 def get_user(user_id: str) -> dict[str, Any]:
     db = get_db()
     user = db.users.find_one({"_id": user_id})
@@ -108,13 +109,13 @@ def get_user(user_id: str) -> dict[str, Any]:
     return {"success": True, "user": serialize_user(user)}
 
 
-@router.get("/{user_id}/wallet")
+@router.get("/{user_id}/wallet", dependencies=[Depends(require_owner_or_roles("admin"))])
 def get_wallet(user_id: str) -> dict[str, Any]:
     db = get_db()
     return wallet_summary(db, user_id)
 
 
-@router.post("/{user_id}/wallet/top-up")
+@router.post("/{user_id}/wallet/top-up", dependencies=[Depends(require_owner_or_roles("admin"))])
 def top_up_wallet(user_id: str, payload: WalletTopUpRequest) -> dict[str, Any]:
     db = get_db()
     user = db.users.find_one({"_id": user_id})
@@ -139,7 +140,7 @@ def top_up_wallet(user_id: str, payload: WalletTopUpRequest) -> dict[str, Any]:
     return wallet_summary(db, user_id)
 
 
-@router.post("/{user_id}/wallet/redeem-points")
+@router.post("/{user_id}/wallet/redeem-points", dependencies=[Depends(require_owner_or_roles("admin"))])
 def redeem_points(user_id: str, payload: PointsRedeemRequest) -> dict[str, Any]:
     db = get_db()
     user = db.users.find_one({"_id": user_id})
@@ -174,7 +175,7 @@ def redeem_points(user_id: str, payload: PointsRedeemRequest) -> dict[str, Any]:
     return wallet_summary(db, user_id)
 
 
-@router.post("/{user_id}/free-delivery-pass")
+@router.post("/{user_id}/free-delivery-pass", dependencies=[Depends(require_owner_or_roles("admin"))])
 def buy_free_delivery_pass(user_id: str) -> dict[str, Any]:
     db = get_db()
     user = db.users.find_one({"_id": user_id})
@@ -217,7 +218,7 @@ def buy_free_delivery_pass(user_id: str) -> dict[str, Any]:
     return summary
 
 
-@router.post("/{user_id}/avatar")
+@router.post("/{user_id}/avatar", dependencies=[Depends(require_owner_or_roles("admin"))])
 async def upload_avatar(user_id: str, avatar: UploadFile = File(...)) -> dict[str, Any]:
     db = get_db()
     user = db.users.find_one({"_id": user_id})

@@ -3,10 +3,11 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pymongo import ASCENDING, DESCENDING
 
 from database.database import generate_object_id, get_db, now_iso, serialize_docs
+from api.security import decode_access_token, get_current_user, normalize_role as security_normalize_role, require_management
 
 
 router = APIRouter(tags=["WebSockets"])
@@ -162,6 +163,21 @@ def save_chat_message(payload: dict[str, Any], client: dict[str, Any]) -> dict[s
 
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
+    token = websocket.query_params.get("token", "")
+    try:
+        payload = decode_access_token(token)
+        user = get_db().users.find_one({"_id": str(payload["sub"])})
+        if not user or str(user.get("status") or "Active").lower() != "active":
+            raise ValueError("inactive user")
+        claimed_user_id = websocket.query_params.get("user_id", "")
+        claimed_role = normalize_role(websocket.query_params.get("role", ""))
+        if claimed_user_id and claimed_user_id != str(user["_id"]):
+            raise ValueError("identity mismatch")
+        if claimed_role and normalize_role(user.get("role_name")) != claimed_role:
+            raise ValueError("role mismatch")
+    except Exception:
+        await websocket.close(code=4401, reason="Authentication required")
+        return
     client = await manager.connect(websocket)
     try:
         while True:
@@ -176,6 +192,7 @@ def list_chat_messages(
     order_id: Optional[str] = None,
     user_id: Optional[str] = None,
     limit: int = 80,
+    current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     db = get_db()
     query: dict[str, Any] = {}
@@ -183,6 +200,10 @@ def list_chat_messages(
         query["order_id"] = order_id
     elif user_id:
         query["$or"] = [{"sender_id": user_id}, {"target_user_id": user_id}]
+    if security_normalize_role(current_user.get("role_name")) not in {"admin", "restaurant", "restaurant owner", "staff"}:
+        current_user_id = str(current_user.get("_id") or "")
+        participant_filter = {"$or": [{"sender_id": current_user_id}, {"target_user_id": current_user_id}]}
+        query = {"$and": [query, participant_filter]} if query else participant_filter
 
     safe_limit = max(1, min(int(limit or 80), 200))
     rows = list(db.chat_messages.find(query).sort("created_at", DESCENDING).limit(safe_limit))
@@ -190,7 +211,7 @@ def list_chat_messages(
     return {"success": True, "messages": serialize_docs(rows)}
 
 
-@router.get("/api/chat/threads")
+@router.get("/api/chat/threads", dependencies=[Depends(require_management)])
 def list_chat_threads(role: Optional[str] = None, limit: int = 30) -> dict[str, Any]:
     db = get_db()
     normalized_role = normalize_role(role)

@@ -143,6 +143,8 @@
 
     async function api(path, options = {}) {
         const headers = { ...(options.headers || {}) };
+        const token = localStorage.getItem("of_access_token");
+        if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
         if (!(options.body instanceof FormData)) {
             headers["Content-Type"] = "application/json";
         }

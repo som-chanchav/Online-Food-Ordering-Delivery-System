@@ -117,6 +117,7 @@ function setupReviewWebSocket() {
         user_id: user.id || user._id || user.user_id || '',
         name: user.name || '',
     });
+    params.set('token', localStorage.getItem('of_access_token') || '');
     reviewRealtimeSocket = new WebSocket(`${protocol}//${window.location.host}/ws?${params.toString()}`);
 
     reviewRealtimeSocket.onmessage = (event) => {

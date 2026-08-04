@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from api.security import require_owner_or_roles
 from pydantic import BaseModel, Field
 
 from database.database import generate_object_id, get_db, now_iso
@@ -190,7 +191,7 @@ def _upsert_favorites(db: Any, user_id: str, food_ids: list[str]) -> None:
     )
 
 
-@router.get("/{user_id}")
+@router.get("/{user_id}", dependencies=[Depends(require_owner_or_roles("admin"))])
 def get_customer_state(user_id: str) -> dict[str, Any]:
     db = get_db()
     user_id = _clean_user_id(user_id)
@@ -203,7 +204,7 @@ def get_customer_state(user_id: str) -> dict[str, Any]:
     }
 
 
-@router.put("/{user_id}/cart")
+@router.put("/{user_id}/cart", dependencies=[Depends(require_owner_or_roles("admin"))])
 def save_cart(user_id: str, payload: CartPayload) -> dict[str, Any]:
     db = get_db()
     user_id = _clean_user_id(user_id)
@@ -216,7 +217,7 @@ def save_cart(user_id: str, payload: CartPayload) -> dict[str, Any]:
     }
 
 
-@router.put("/{user_id}/favorites")
+@router.put("/{user_id}/favorites", dependencies=[Depends(require_owner_or_roles("admin"))])
 def save_favorites(user_id: str, payload: FavoritesPayload) -> dict[str, Any]:
     db = get_db()
     user_id = _clean_user_id(user_id)

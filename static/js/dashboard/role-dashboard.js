@@ -31,6 +31,29 @@ let roleDeliveryReadySoundPrimed = false;
 let roleMutedAudioChannels = new Map();
 let rolePendingVoicePlayback = null;
 
+function hideDeliveryInitialLoader() {
+    const loader = document.querySelector("#deliveryInitialLoader");
+    if (!loader || loader.classList.contains("is-hiding")) return;
+    loader.setAttribute("aria-busy", "false");
+    loader.classList.add("is-hiding");
+    const removeLoader = () => loader.remove();
+    loader.addEventListener("transitionend", removeLoader, { once: true });
+    window.setTimeout(removeLoader, 500);
+}
+
+function respectDeliveryLoaderMotionPreference() {
+    const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!motionPreference?.matches) return;
+    window.customElements?.whenDefined?.("dotlottie-wc").then(() => {
+        const animation = document.querySelector("#deliveryInitialLoader .delivery-initial-loader-animation");
+        animation?.pause?.();
+        animation?.removeAttribute("autoplay");
+        animation?.removeAttribute("loop");
+    }).catch(() => {});
+}
+
+document.addEventListener("DOMContentLoaded", respectDeliveryLoaderMotionPreference);
+
 function unlockRoleNotificationAudio() {
     roleNotificationAudioUnlocked = true;
     try {
@@ -123,6 +146,8 @@ function checkRoleAccess(expectedRole) {
 
 async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
+    const token = localStorage.getItem("of_access_token");
+    if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
     if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
     const response = await fetch(`${API}${path}`, { ...options, headers });
     const text = await response.text();
@@ -831,17 +856,16 @@ function syncRoleRealtimeAlerts({ notify = false } = {}) {
 
 function deliveryFormIsActive() {
     if (roleDashboardType() !== "Delivery") return false;
+    const formSelector = ".delivery-photo-form, .delivery-failure-form, .driver-cashout-form";
     const active = document.activeElement;
-    if (active?.closest?.(".delivery-photo-form, .delivery-failure-form")) return true;
-    return Array.from(document.querySelectorAll(".delivery-photo-form, .delivery-failure-form")).some((form) => {
-        const note = form.querySelector("input[type='text']");
-        const file = form.querySelector("input[type='file']");
-        const select = form.querySelector("select");
+    if (active?.closest?.(formSelector)) return true;
+    return Array.from(document.querySelectorAll(formSelector)).some((form) => {
+        const textFields = Array.from(form.querySelectorAll("input[type='text'], input[type='number'], textarea"));
+        const fileFields = Array.from(form.querySelectorAll("input[type='file']"));
         return Boolean(
-            String(note?.value || "").trim()
-            || (file?.files && file.files.length > 0)
+            textFields.some((field) => String(field.value || "").trim())
+            || fileFields.some((field) => field.files?.length > 0)
             || form.dataset.submitting === "1"
-            || select?.matches(":focus")
         );
     });
 }
@@ -917,6 +941,7 @@ function setupRoleWebSocket() {
         user_id: roleNotificationUserId(),
         name: state.user?.name || "",
     });
+    params.set("token", localStorage.getItem("of_access_token") || "");
     roleRealtimeSocket = new WebSocket(`${protocol}//${window.location.host}/ws?${params.toString()}`);
 
     roleRealtimeSocket.onmessage = (event) => {
@@ -2627,6 +2652,7 @@ function wireEvents() {
     document.querySelector("#roleLogout")?.addEventListener("click", (event) => {
         event.preventDefault();
         localStorage.removeItem("of_user");
+        localStorage.removeItem("of_access_token");
         window.location.href = "/login";
     });
 }
@@ -2644,6 +2670,8 @@ async function initRoleDashboard() {
         if (window.location.hash) window.setTimeout(() => focusDashboardAnchor(window.location.hash), 80);
     } catch (error) {
         document.querySelector("#rolePrimaryPanel").innerHTML = `<div class="role-empty">${escapeHtml(error.message)}</div>`;
+    } finally {
+        hideDeliveryInitialLoader();
     }
 }
 

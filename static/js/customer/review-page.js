@@ -16,6 +16,8 @@ function toast(message) {
 async function api(path, options = {}) {
     const url = `${API_URL}${path}`;
     const headers = { ...(options.headers || {}) };
+    const token = localStorage.getItem("of_access_token");
+    if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
     if (!(options.body instanceof FormData)) {
         headers["Content-Type"] = "application/json";
     }

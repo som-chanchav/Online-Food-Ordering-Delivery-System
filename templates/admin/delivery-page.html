@@ -7,10 +7,21 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>ផ្ទាំងអ្នកដឹកជញ្ជូន - storfoode</title>
-    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=delivery-flow-1">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=delivery-loader-1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.4/dist/dotlottie-wc.js" type="module"></script>
 </head>
 <body class="role-dashboard-body" data-role-dashboard="Delivery">
+    <div id="deliveryInitialLoader" class="delivery-initial-loader" role="status" aria-live="polite" aria-label="កំពុងទាញយកទិន្នន័យ" aria-busy="true">
+        <div class="delivery-initial-loader-card">
+            <div class="delivery-initial-loader-brand" aria-hidden="true">
+                <span>ST</span>
+                <strong>storfoode delivery</strong>
+            </div>
+            <dotlottie-wc src="https://lottie.host/9c4698e6-7669-4358-bca6-a6b8e91571ba/bjTidBZOVb.lottie" class="delivery-initial-loader-animation" autoplay loop></dotlottie-wc>
+            <p><i class="fas fa-location-dot" aria-hidden="true"></i> កំពុងទាញយកទិន្នន័យ...</p>
+        </div>
+    </div>
     <div class="role-shell">
         <aside class="role-sidebar">
             <div class="role-brand">
@@ -66,6 +77,6 @@
         </main>
     </div>
 
-    <script src="/static/js/dashboard/role-dashboard.js?v=delivery-flow-1"></script>
+    <script src="/static/js/dashboard/role-dashboard.js?v=delivery-loader-1"></script>
 </body>
 </html>

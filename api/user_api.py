@@ -6,12 +6,13 @@ import uuid
 import re
 from typing import Any
 from zoneinfo import ZoneInfo
-from fastapi import APIRouter, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ValidationError
 from pymongo import ASCENDING
 
 from config import UPLOADS_DIR
 from database.database import get_db, serialize_docs, serialize_doc, generate_object_id, hash_password, now_iso
+from api.security import get_current_user, require_admin as require_admin_user
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -115,7 +116,7 @@ async def user_payload_from_request(request: Request, update: bool = False) -> t
         raise HTTPException(status_code=422, detail=exc.errors()) from exc
 
 @router.get("")
-def list_users(role_name: str | None = None) -> dict[str, Any]:
+def list_users(role_name: str | None = None, _admin: dict[str, Any] = Depends(require_admin_user)) -> dict[str, Any]:
     db = get_db()
     query = {}
     if role_name:
@@ -129,7 +130,7 @@ def list_users(role_name: str | None = None) -> dict[str, Any]:
     return {"success": True, "users": serialize_docs(rows)}
 
 @router.post("")
-async def create_user(request: Request) -> dict[str, Any]:
+async def create_user(request: Request, _admin: dict[str, Any] = Depends(require_admin_user)) -> dict[str, Any]:
     db = get_db()
     payload, avatar_url = await user_payload_from_request(request)
     existing = db.users.find_one({"email": payload.email})
@@ -154,7 +155,7 @@ async def create_user(request: Request) -> dict[str, Any]:
     return {"success": True, "user": serialize_user_doc(user_doc)}
 
 @router.put("/{user_id}")
-async def update_user(user_id: str, request: Request) -> dict[str, Any]:
+async def update_user(user_id: str, request: Request, _admin: dict[str, Any] = Depends(require_admin_user)) -> dict[str, Any]:
     db = get_db()
     payload, avatar_url = await user_payload_from_request(request, update=True)
     user = db.users.find_one({"_id": user_id})
@@ -185,7 +186,7 @@ async def update_user(user_id: str, request: Request) -> dict[str, Any]:
     return {"success": True, "message": "User updated successfully", "user": serialize_user_doc(updated)}
 
 @router.delete("/{user_id}")
-def delete_user(user_id: str) -> dict[str, Any]:
+def delete_user(user_id: str, _admin: dict[str, Any] = Depends(require_admin_user)) -> dict[str, Any]:
     db = get_db()
     user = db.users.find_one({"_id": user_id})
     if not user:
@@ -275,11 +276,11 @@ async def driver_cashout(
     note: str = Form(""),
     use_saved_qr: bool = Form(False),
     payout_qr: UploadFile | None = File(default=None),
-    x_user_id: str | None = Header(default=None),
+    current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     db = get_db()
     user_id = str(user_id or "").strip()
-    if not x_user_id or str(x_user_id) != user_id:
+    if str(current_user.get("_id")) != user_id:
         raise HTTPException(status_code=403, detail="You can only request a withdrawal from your own wallet")
     user = db.users.find_one({"_id": user_id})
     if not user:
@@ -360,19 +361,17 @@ async def driver_cashout(
 def list_driver_cashout_requests(
     user_id: str | None = None,
     status: str | None = None,
-    x_user_role: str | None = Header(default=None),
-    x_user_id: str | None = Header(default=None),
+    current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     db = get_db()
-    role = normalized_role_name(x_user_role)
-    current_user_id = str(x_user_id or "")
+    role = normalized_role_name(current_user.get("role_name"))
+    current_user_id = str(current_user.get("_id") or "")
     query: dict[str, Any] = {}
 
     if status:
         query["status"] = str(status).strip().title()
 
     if role == "admin":
-        require_admin(db, x_user_role, x_user_id)
         if user_id:
             query["driver_id"] = str(user_id)
     else:
@@ -408,11 +407,9 @@ def list_driver_cashout_requests(
 def approve_driver_cashout_request(
     request_id: str,
     payload: CashoutDecisionRequest | None = None,
-    x_user_role: str | None = Header(default=None),
-    x_user_id: str | None = Header(default=None),
+    _admin: dict[str, Any] = Depends(require_admin_user),
 ) -> dict[str, Any]:
     db = get_db()
-    require_admin(db, x_user_role, x_user_id)
     request_doc = db.payout_requests.find_one({"_id": request_id})
     if not request_doc:
         raise HTTPException(status_code=404, detail="Withdrawal request not found")
@@ -425,7 +422,7 @@ def approve_driver_cashout_request(
         raise HTTPException(status_code=404, detail="Driver not found")
 
     now = now_iso()
-    admin_id = str(x_user_id or "")
+    admin_id = str(_admin.get("_id") or "")
     note = str((payload.note if payload else "") or "").strip()[:240]
     approval = db.payout_requests.update_one(
         {"_id": request_id, "status": "Pending"},
@@ -461,11 +458,9 @@ async def pay_driver_cashout_request(
     payment_reference: str = Form(""),
     note: str = Form(""),
     payment_proof: UploadFile = File(...),
-    x_user_role: str | None = Header(default=None),
-    x_user_id: str | None = Header(default=None),
+    _admin: dict[str, Any] = Depends(require_admin_user),
 ) -> dict[str, Any]:
     db = get_db()
-    require_admin(db, x_user_role, x_user_id)
     request_doc = db.payout_requests.find_one({"_id": request_id})
     if not request_doc:
         raise HTTPException(status_code=404, detail="Withdrawal request not found")
@@ -498,7 +493,7 @@ async def pay_driver_cashout_request(
         {"_id": request_id, "status": "Finalizing"},
         {"$set": {
             "status": "Completed",
-            "paid_by": str(x_user_id or ""),
+            "paid_by": str(_admin.get("_id") or ""),
             "paid_at": now,
             "payment_reference": payment_reference,
             "payment_proof_url": proof_url,
@@ -541,11 +536,9 @@ async def pay_driver_cashout_request(
 def reject_driver_cashout_request(
     request_id: str,
     payload: CashoutDecisionRequest | None = None,
-    x_user_role: str | None = Header(default=None),
-    x_user_id: str | None = Header(default=None),
+    _admin: dict[str, Any] = Depends(require_admin_user),
 ) -> dict[str, Any]:
     db = get_db()
-    require_admin(db, x_user_role, x_user_id)
     request_doc = db.payout_requests.find_one({"_id": request_id})
     if not request_doc:
         raise HTTPException(status_code=404, detail="Withdrawal request not found")
@@ -558,7 +551,7 @@ def reject_driver_cashout_request(
         {"_id": request_id},
         {"$set": {
             "status": "Rejected",
-            "rejected_by": str(x_user_id or ""),
+            "rejected_by": str(_admin.get("_id") or ""),
             "rejected_at": now,
             "admin_note": note,
             "updated_at": now,

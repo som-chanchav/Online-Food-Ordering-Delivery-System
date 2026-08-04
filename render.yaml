@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: online-food-ordering-system
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /
+    envVars:
+      - key: APP_NAME
+        value: storfoode
+      - key: MONGO_DB_NAME
+        value: DeliverySystem
+      - key: MONGO_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: BAKONG_WEBHOOK_SECRET
+        generateValue: true
+      - key: BAKONG_TOKEN
+        sync: false
+      - key: BAKONG_MERCHANT
+        sync: false
+      - key: BAKONG_MERCHANT_NAME
+        value: Food Ecommerce Shop
+      - key: BAKONG_MERCHANT_CITY
+        value: Phnom Penh
+      - key: BAKONG_CURRENCY
+        value: USD
+      - key: TELEGRAM_ENABLED
+        value: "false"

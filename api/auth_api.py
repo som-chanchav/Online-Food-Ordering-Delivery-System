@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from google.auth.transport import requests
 from google.oauth2 import id_token
@@ -24,6 +24,7 @@ from database.database import (
     verify_password,
 )
 from models.user import ForgotPasswordRequest, LoginRequest, RegisterRequest, RegisterVerifyRequest, ResetPasswordRequest
+from api.security import authenticated_user_response, create_access_token, require_admin
 from utils.email_service import mail_configured, send_auth_otp_email
 
 
@@ -279,7 +280,8 @@ async def register(payload: RegisterRequest, request: Request) -> dict[str, Any]
         "email": email,
         "password": hash_password(payload.password),
         "phone": (payload.phone or "").strip(),
-        "role_name": (payload.role_name or "Customer").strip() or "Customer",
+        # Public registration can never choose a privileged role.
+        "role_name": "Customer",
         "referred_by_code": _normalize_referral_code(payload.referred_by_code),
     }
     _store_auth_otp(request, "register", email, otp, payload=pending_user)
@@ -368,7 +370,7 @@ def verify_register(payload: RegisterVerifyRequest, request: Request) -> dict[st
     safe = serialize_doc(user_doc)
     if safe:
         safe.pop("password", None)
-    return {"success": True, "user": safe}
+    return {"success": True, **authenticated_user_response(user_doc)}
 
 
 @router.post("/register/resend")
@@ -481,7 +483,7 @@ async def google_callback(
         user = db.users.find_one({"_id": user["_id"]}) or user
         user = _ensure_referral_code(db, user)
         safe_user = _public_user(user)
-        return auth_redirect({"user": json.dumps(safe_user)})
+        return auth_redirect({"user": json.dumps(safe_user), "access_token": create_access_token(user)})
     except Exception as e:
         message = str(e)
         if "Token used too early" in message or "token used too early" in message.lower():
@@ -508,11 +510,11 @@ def login(payload: LoginRequest, request: Request) -> dict[str, Any]:
     record_login_history(request, email, user, True, "password_login")
     user = db.users.find_one({"_id": user["_id"]}) or user
     user = _ensure_referral_code(db, user)
-    return {"success": True, "user": _public_user(user)}
+    return {"success": True, **authenticated_user_response(user)}
 
 
 @router.get("/login-history")
-def login_history(limit: int = 100) -> dict[str, Any]:
+def login_history(limit: int = 100, _admin: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
     db = get_db()
     rows = list(db.login_history.find().sort("created_at", -1).limit(max(1, min(limit, 300))))
     return {"success": True, "login_history": [serialize_doc(row) for row in rows]}

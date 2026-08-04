@@ -12,11 +12,13 @@ load_dotenv(BASE_DIR / ".env", override=True)
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from database.database import ensure_indexes
 
 from api.analytics_api import router as analytics_api_router
 from api.auth_api import router as auth_api_router
 from api.banner_api import router as banner_api_router
 from api.coupon_api import router as coupon_api_router
+from api.contact_api import router as contact_api_router
 from api.customer_api import router as customer_api_router
 from api.customer_state_api import router as customer_state_api_router
 from api.delivery_api import drivers_router, restaurants_router
@@ -35,7 +37,6 @@ from routes.admin import router as admin_pages_router
 from routes.api import router as system_router
 from routes.customer import router as customer_pages_router
 from routes.kitchen import router as kitchen_pages_router
-from routes.report import router as report_pages_router
 
 
 app = FastAPI(
@@ -89,6 +90,11 @@ UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
+
+@app.on_event("startup")
+def initialize_database_indexes() -> None:
+    ensure_indexes()
+
 # API routers
 app.include_router(system_router)
 app.include_router(analytics_api_router)
@@ -106,6 +112,7 @@ app.include_router(review_api_router)
 app.include_router(order_api_router)
 app.include_router(payment_api_router)
 app.include_router(coupon_api_router)
+app.include_router(contact_api_router)
 app.include_router(banner_api_router)
 app.include_router(settings_api_router)
 app.include_router(notification_api_router)
@@ -115,7 +122,6 @@ app.include_router(websocket_api_router)
 app.include_router(customer_pages_router)
 app.include_router(admin_pages_router)
 app.include_router(kitchen_pages_router)
-app.include_router(report_pages_router)
 
 
 if __name__ == "__main__":

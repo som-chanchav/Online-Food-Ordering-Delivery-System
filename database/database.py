@@ -5,6 +5,7 @@ import hmac
 import os
 import secrets
 import uuid
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
 
@@ -16,6 +17,7 @@ from config import MONGO_DB_NAME, MONGO_URL, UPLOADS_DIR
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 _client: MongoClient | None = None
+_active_session: ContextVar[Any | None] = ContextVar("mongo_active_session", default=None)
 PASSWORD_HASH_ALGORITHM = "pbkdf2_sha256"
 PASSWORD_HASH_ITERATIONS = int(os.getenv("PASSWORD_HASH_ITERATIONS", "260000"))
 
@@ -27,8 +29,63 @@ def get_mongo_client() -> MongoClient:
     return _client
 
 
+class _CollectionWithSession:
+    def __init__(self, collection: Any, session: Any):
+        self._collection = collection
+        self._session = session
+
+    def __getattr__(self, name: str) -> Any:
+        value = getattr(self._collection, name)
+        if not callable(value):
+            return value
+
+        def call(*args: Any, **kwargs: Any) -> Any:
+            kwargs.setdefault("session", self._session)
+            return value(*args, **kwargs)
+
+        return call
+
+
+class _DatabaseWithSession:
+    def __init__(self, database: Any, session: Any):
+        self._database = database
+        self._session = session
+
+    def __getattr__(self, name: str) -> Any:
+        return _CollectionWithSession(getattr(self._database, name), self._session)
+
+    def __getitem__(self, name: str) -> Any:
+        return _CollectionWithSession(self._database[name], self._session)
+
+
 def get_db():
-    return get_mongo_client()[MONGO_DB_NAME]
+    database = get_mongo_client()[MONGO_DB_NAME]
+    session = _active_session.get()
+    return _DatabaseWithSession(database, session) if session is not None else database
+
+
+def run_in_transaction(callback):
+    client = get_mongo_client()
+    with client.start_session() as session:
+        token = _active_session.set(session)
+        try:
+            # Avoid with_transaction's automatic callback retries because order
+            # callbacks also register post-commit BackgroundTasks.
+            with session.start_transaction():
+                return callback()
+        finally:
+            _active_session.reset(token)
+
+
+def ensure_indexes() -> None:
+    db = get_mongo_client()[MONGO_DB_NAME]
+    db.users.create_index("email", unique=True)
+    db.coupons.create_index("code", unique=True)
+    db.payment_webhooks.create_index("transaction_id", unique=True)
+    db.orders.create_index("order_code", unique=True)
+    db.orders.create_index([("user_id", 1), ("created_at", -1)])
+    db.orders.create_index([("driver_id", 1), ("created_at", -1)])
+    db.auth_otps.create_index("expires_at", expireAfterSeconds=0)
 
 
 def now_iso() -> str:

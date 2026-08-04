@@ -46,9 +46,11 @@ template_path.mkdir(parents=True, exist_ok=True)
 conf = ConnectionConfig(
     MAIL_SERVER=MAIL_HOST,
     MAIL_PORT=MAIL_PORT,
-    MAIL_USERNAME=MAIL_USERNAME,
-    MAIL_PASSWORD=MAIL_PASSWORD,
-    MAIL_FROM=MAIL_FROM_ADDRESS,
+    # fastapi-mail validates these at import time. Placeholders keep email
+    # optional; every send path checks mail_configured() before using them.
+    MAIL_USERNAME=MAIL_USERNAME or "not-configured@example.com",
+    MAIL_PASSWORD=MAIL_PASSWORD or "not-configured",
+    MAIL_FROM=MAIL_FROM_ADDRESS or "not-configured@example.com",
     MAIL_FROM_NAME=MAIL_FROM_NAME,
     USE_CREDENTIALS=True,
     VALIDATE_CERTS=True,

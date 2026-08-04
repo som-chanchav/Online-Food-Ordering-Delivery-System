@@ -6,7 +6,8 @@ import json
 from typing import Any, Optional
 
 from bson import ObjectId
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
+from api.security import require_management
 from pymongo import ASCENDING, DESCENDING
 
 from config import UPLOADS_DIR
@@ -111,7 +112,7 @@ def list_categories(include_inactive: bool = False) -> dict[str, Any]:
     return {"success": True, "categories": serialize_docs(rows)}
 
 
-@categories_router.post("")
+@categories_router.post("", dependencies=[Depends(require_management)])
 def create_category(payload: CategoryBase) -> dict[str, Any]:
     db = get_db()
     doc = {
@@ -125,7 +126,7 @@ def create_category(payload: CategoryBase) -> dict[str, Any]:
     return {"success": True, "category": serialize_doc(doc)}
 
 
-@categories_router.put("/{category_id}")
+@categories_router.put("/{category_id}", dependencies=[Depends(require_management)])
 def update_category(category_id: str, payload: CategoryUpdate) -> dict[str, Any]:
     db = get_db()
     category = db.categories.find_one({"_id": category_id})
@@ -139,7 +140,7 @@ def update_category(category_id: str, payload: CategoryUpdate) -> dict[str, Any]
     return {"success": True, "category": serialize_doc(category)}
 
 
-@categories_router.delete("/{category_id}")
+@categories_router.delete("/{category_id}", dependencies=[Depends(require_management)])
 def delete_category(category_id: str) -> dict[str, Any]:
     db = get_db()
     db.categories.delete_one({"_id": category_id})
@@ -197,7 +198,7 @@ def list_foods(
     return {"success": True, "foods": serialize_docs(rows)}
 
 
-@foods_router.post("")
+@foods_router.post("", dependencies=[Depends(require_management)])
 async def create_food(request: Request) -> dict[str, Any]:
     data, image_file = await _read_food_payload(request)
     db = get_db()
@@ -229,7 +230,7 @@ async def create_food(request: Request) -> dict[str, Any]:
     return {"success": True, "food": serialize_doc(doc)}
 
 
-@foods_router.put("/{food_id}")
+@foods_router.put("/{food_id}", dependencies=[Depends(require_management)])
 async def update_food(food_id: str, request: Request) -> dict[str, Any]:
     data, image_file = await _read_food_payload(request)
     db = get_db()
@@ -271,7 +272,7 @@ async def update_food(food_id: str, request: Request) -> dict[str, Any]:
     return {"success": True, "food": serialize_doc(food)}
 
 
-@foods_router.delete("/{food_id}")
+@foods_router.delete("/{food_id}", dependencies=[Depends(require_management)])
 def delete_food(food_id: str) -> dict[str, Any]:
     db = get_db()
     result = db.foods.delete_one(_id_query(food_id))

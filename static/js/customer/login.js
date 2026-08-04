@@ -85,8 +85,9 @@ function apiErrorMessage(data, fallback = "Request failed") {
 
 async function api(path, options = {}) {
     const url = `${API}${path}`;
+    const token = localStorage.getItem("of_access_token");
     const response = await fetch(url, {
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) },
         ...options,
     });
     const text = await response.text();
@@ -103,13 +104,19 @@ async function api(path, options = {}) {
     return data;
 }
 
-function saveUser(user) {
+function saveUser(user, accessToken = "") {
     state.user = user;
     localStorage.setItem("of_user", JSON.stringify(user));
+    if (accessToken) localStorage.setItem("of_access_token", accessToken);
     // The renderAccount function was removed as it targeted elements not on this page.
 }
 
 function redirectForUser(user) {
+    const next = new URLSearchParams(window.location.search).get("next") || "";
+    if (next.startsWith("/") && !next.startsWith("//")) {
+        window.location.href = next;
+        return;
+    }
     window.location.href = DASHBOARD_ROUTES[normalizeRole(user?.role_name)] || "/";
 }
 
@@ -153,7 +160,7 @@ async function login(event) {
                 password,
             }),
         });
-        saveUser(data.user);
+        saveUser(data.user, data.access_token);
         toast("Logged in");
         window.setTimeout(() => {
             redirectForUser(data.user);
@@ -221,7 +228,7 @@ async function verifyRegister(event) {
             method: "POST",
             body: JSON.stringify({ email, otp }),
         });
-        saveUser(data.user);
+        saveUser(data.user, data.access_token);
         toast("Gmail verified. Account created.");
         window.setTimeout(() => {
             redirectForUser(data.user);
@@ -346,10 +353,11 @@ async function resetPassword(event) {
 function loadGoogleResult() {
     const params = new URLSearchParams(window.location.search);
     const encodedUser = params.get("user");
+    const accessToken = params.get("access_token") || "";
     if (!encodedUser) return false;
     try {
         const user = JSON.parse(decodeURIComponent(encodedUser));
-        saveUser(user);
+        saveUser(user, accessToken);
         toast("Logged in with Google");
         window.history.replaceState({}, document.title, "/login");
         window.setTimeout(() => {
@@ -446,12 +454,19 @@ function wireEvents() {
 function init() {
     wireEvents();
 
+    const authNotice = sessionStorage.getItem("of_auth_notice");
+    if (authNotice) {
+        sessionStorage.removeItem("of_auth_notice");
+        toast(authNotice);
+    }
+
     if (loadGoogleResult()) return;
 
     // Visiting /login means the user wants to sign in or switch roles.
     if (state.user) {
         state.user = null;
         localStorage.removeItem("of_user");
+        localStorage.removeItem("of_access_token");
     }
 }
 

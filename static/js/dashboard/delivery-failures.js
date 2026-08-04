@@ -89,8 +89,9 @@ function requireAdmin() {
 }
 
 async function api(path, options = {}) {
+    const token = localStorage.getItem("of_access_token");
     const response = await fetch(`${API}${path}`, {
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) },
         ...options,
     });
     const text = await response.text();

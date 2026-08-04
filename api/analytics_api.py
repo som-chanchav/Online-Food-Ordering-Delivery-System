@@ -1,11 +1,12 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
+from api.security import require_management
 from typing import Any, Dict, List
 from datetime import datetime, timedelta
 from database.database import get_db
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 
-@router.get("/food")
+@router.get("/food", dependencies=[Depends(require_management)])
 def get_food_analytics(
     period: str = Query("30_days", description="Filter period: today, yesterday, 7_days, 30_days, this_month, this_year, all")
 ):
@@ -187,7 +188,7 @@ def get_food_analytics(
 from fastapi.responses import Response, StreamingResponse
 from api.report_api import csv_response, build_xlsx
 
-@router.get('/food/export/csv')
+@router.get('/food/export/csv', dependencies=[Depends(require_management)])
 def export_food_csv(period: str = Query('30_days')):
     data = get_food_analytics(period)
     table = data['table']
@@ -214,7 +215,7 @@ def export_food_csv(period: str = Query('30_days')):
         title=f'Food Analysis Report'
     )
 
-@router.get('/food/export/excel')
+@router.get('/food/export/excel', dependencies=[Depends(require_management)])
 def export_food_excel(period: str = Query('30_days')):
     data = get_food_analytics(period)
     table = data['table']

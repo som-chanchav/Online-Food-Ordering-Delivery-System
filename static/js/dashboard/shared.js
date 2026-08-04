@@ -91,6 +91,8 @@ function checkAccess(requiredRoles = []) {
 
 async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
+    const token = localStorage.getItem("of_access_token");
+    if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
     const user = state.user || JSON.parse(localStorage.getItem("of_user") || "null");
     if (user?.role_name && !headers["X-User-Role"]) headers["X-User-Role"] = user.role_name;
     if ((user?.id || user?._id) && !headers["X-User-Id"]) headers["X-User-Id"] = user.id || user._id;
@@ -1226,6 +1228,7 @@ async function loadDashboardData() {
 function logout() {
     state.user = null;
     localStorage.removeItem("of_user");
+    localStorage.removeItem("of_access_token");
     window.location.href = "/login";
 }
 
@@ -1319,6 +1322,7 @@ function setupWebSocket() {
         user_id: dashboardNotificationUserId(),
         name: state.user?.name || "",
     });
+    params.set('token', localStorage.getItem('of_access_token') || '');
     const wsUrl = protocol + '//' + window.location.host + '/ws?' + params.toString();
     let ws = new WebSocket(wsUrl);
 

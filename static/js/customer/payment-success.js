@@ -53,8 +53,9 @@ function toast(message) {
 }
 
 async function api(path) {
+    const token = localStorage.getItem("of_access_token");
     const response = await fetch(`${API}${path}`, {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
     const data = await response.json();
     if (!response.ok || data.success === false) {
@@ -64,8 +65,9 @@ async function api(path) {
 }
 
 async function apiRequest(path, options = {}) {
+    const token = localStorage.getItem("of_access_token");
     const response = await fetch(`${API}${path}`, {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) },
         ...options,
     });
     const text = await response.text();

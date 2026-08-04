@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
+from datetime import datetime, timedelta
 from io import BytesIO
 from typing import Any
 
 from bakong_khqr import KHQR
 import qrcode
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+import requests
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from config import BAKONG_TOKEN, TELEGRAM_BOT_USERNAME, TELEGRAM_ENABLED
+from config import BAKONG_TOKEN, BAKONG_WEBHOOK_SECRET, TELEGRAM_BOT_USERNAME, TELEGRAM_ENABLED
 from database.database import get_db, now_iso, serialize_doc
 from api.order_api import dispatch_new_order_notifications
 from utils.telegram_service import notify_payment_paid
@@ -53,16 +57,39 @@ def payment_md5(order: dict[str, Any]) -> str:
     return md5_hash
 
 
-def check_bakong_transaction_status(md5_hash: str) -> tuple[bool, str]:
+BAKONG_CHECK_URL = "https://api-bakong.nbc.gov.kh/v1/check_transaction_by_md5"
+BAKONG_CHECK_COOLDOWN_SECONDS = 30
+
+
+def check_bakong_transaction_status(md5_hash: str) -> tuple[bool, str, str | None, int]:
     if not BAKONG_TOKEN:
         raise HTTPException(status_code=400, detail="BAKONG_TOKEN is not configured.")
 
     try:
-        status = KHQR(BAKONG_TOKEN).check_payment(md5_hash)
-    except ValueError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        response = requests.post(
+            BAKONG_CHECK_URL,
+            json={"md5": md5_hash},
+            headers={"Authorization": f"Bearer {BAKONG_TOKEN}"},
+            timeout=15,
+        )
+        response.raise_for_status()
+        result = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Bakong verification is temporarily unavailable.") from exc
 
-    return status == "PAID", status
+    response_code = result.get("responseCode")
+    if response_code == 0:
+        return True, "PAID", None, 0
+    if result.get("errorCode") == 17:
+        return False, "LIMIT_EXCEEDED", "Bakong daily verification limit reached. Please try again tomorrow.", 3600
+
+    # Bakong uses a non-zero response code both for a transaction that is not yet
+    # found and for API errors. Preserve its message instead of silently converting
+    # every failure to UNPAID as bakong-khqr 0.6.0 does.
+    message = str(result.get("responseMessage") or "").strip()
+    if message and "not found" not in message.lower():
+        return False, "ERROR", message, 300
+    return False, "UNPAID", None, BAKONG_CHECK_COOLDOWN_SECONDS
 
 
 class BakongCheckRequest(BaseModel):
@@ -81,9 +108,34 @@ def check_bakong_payment(
 
     paid = order.get("payment_status") == "Paid"
     bakong_status = "PAID" if paid else "UNPAID"
+    check_error = None
+    retry_after = 0
+    is_paid_on_bakong = False
     if not paid and (order.get("payment") or {}).get("bakong_qr"):
-        md5_hash = payment_md5(order)
-        is_paid_on_bakong, bakong_status = check_bakong_transaction_status(md5_hash)
+        payment = order.get("payment") or {}
+        next_check_raw = payment.get("bakong_next_check_at")
+        try:
+            next_check_at = datetime.fromisoformat(str(next_check_raw)) if next_check_raw else None
+        except ValueError:
+            next_check_at = None
+
+        if next_check_at and next_check_at > datetime.now():
+            retry_after = max(1, int((next_check_at - datetime.now()).total_seconds()))
+            bakong_status = str(payment.get("bakong_last_status") or "UNPAID")
+            check_error = payment.get("bakong_check_error")
+        else:
+            md5_hash = payment_md5(order)
+            is_paid_on_bakong, bakong_status, check_error, retry_after = check_bakong_transaction_status(md5_hash)
+            next_check_at = datetime.now() + timedelta(seconds=retry_after)
+            db.orders.update_one(
+                {"_id": payload.order_id},
+                {"$set": {
+                    "payment.bakong_last_status": bakong_status,
+                    "payment.bakong_last_checked_at": now_iso(),
+                    "payment.bakong_next_check_at": next_check_at.isoformat(sep=" ", timespec="seconds"),
+                    "payment.bakong_check_error": check_error,
+                }},
+            )
         if is_paid_on_bakong:
             db.orders.update_one(
                 {"_id": payload.order_id},
@@ -108,6 +160,9 @@ def check_bakong_payment(
         "success": True,
         "paid": paid,
         "bakong_status": bakong_status,
+        "check_error": check_error,
+        "retry_after": retry_after,
+        "polling_paused": bakong_status in {"LIMIT_EXCEEDED", "ERROR"},
         "order": serialize_doc(order),
     }
 
@@ -126,23 +181,45 @@ class BakongWebhookPayload(BaseModel):
 async def bakong_webhook(
     payload: BakongWebhookPayload,
     background_tasks: BackgroundTasks,
+    request: Request,
+    x_bakong_signature: str | None = Header(default=None),
 ):
     """
     Webhook endpoint to receive payment status updates from Bakong.
     Bakong will send a POST request to this URL when a payment is completed.
     """
-    db = get_db()
+    if not BAKONG_WEBHOOK_SECRET:
+        raise HTTPException(status_code=503, detail="Bakong webhook secret is not configured")
+    raw_body = await request.body()
+    expected_signature = hmac.new(
+        BAKONG_WEBHOOK_SECRET.encode("utf-8"), raw_body, hashlib.sha256
+    ).hexdigest()
+    supplied_signature = str(x_bakong_signature or "").removeprefix("sha256=").strip().lower()
+    if not supplied_signature or not hmac.compare_digest(supplied_signature, expected_signature):
+        raise HTTPException(status_code=401, detail="Invalid Bakong webhook signature")
 
-    # --- Security Check (Important for Production) ---
-    # In a real application, you MUST verify the webhook request to ensure it's from Bakong.
-    # This is often done by checking a signature sent in the headers or payload.
-    print(f"Received Bakong webhook for order: {payload.order_code} with status: {payload.status}")
+    db = get_db()
+    if db.payment_webhooks.find_one({"transaction_id": payload.transaction_id}):
+        return {"success": True, "message": "Webhook already processed"}
 
     if payload.status == "PAID":
         order = db.orders.find_one({"order_code": payload.order_code})
         if not order:
-            print(f"Webhook received for unknown order code: {payload.order_code}")
             raise HTTPException(status_code=404, detail="Order not found")
+
+        expected_amount = round(float(order.get("total") or 0), 2)
+        if round(float(payload.amount or 0), 2) != expected_amount:
+            raise HTTPException(status_code=400, detail="Webhook amount does not match the order total")
+
+        db.payment_webhooks.insert_one({
+            "_id": payload.transaction_id,
+            "transaction_id": payload.transaction_id,
+            "order_id": str(order["_id"]),
+            "order_code": payload.order_code,
+            "amount": expected_amount,
+            "status": payload.status,
+            "created_at": now_iso(),
+        })
 
         if order.get("payment_status") != "Paid":
             db.orders.update_one(
@@ -156,7 +233,6 @@ async def bakong_webhook(
                     }
                 },
             )
-            print(f"Order {payload.order_code} payment status updated to Paid via webhook.")
             order["payment_status"] = "Paid"
             order.setdefault("payment", {})["payment_status"] = "Paid"
         dispatch_new_order_notifications(background_tasks, order, source="bakong_webhook_paid")

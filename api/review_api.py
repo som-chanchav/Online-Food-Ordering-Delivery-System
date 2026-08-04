@@ -6,7 +6,8 @@ import shutil
 import uuid
 from typing import Any, Optional
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile
+from api.security import get_current_user, require_admin
 from pydantic import ValidationError
 from pymongo import DESCENDING
 
@@ -367,13 +368,15 @@ def list_reviews(food_id: Optional[str] = None, type: Optional[str] = None) -> d
 
 
 @router.post("")
-async def create_review(request: Request, background_tasks: BackgroundTasks) -> dict[str, Any]:
+async def create_review(request: Request, background_tasks: BackgroundTasks, current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
     db = get_db()
     payload, image_url, tip_amount = await _review_payload_from_request(request)
 
     order = db.orders.find_one({"_id": payload.order_id}) if payload.order_id else None
     if payload.order_id and not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    if order and str(order.get("user_id") or "") != str(current_user.get("_id") or ""):
+        raise HTTPException(status_code=403, detail="You can only review your own order")
     if order and order.get("status") not in {"Arrived", "Delivered", "Completed"}:
         raise HTTPException(status_code=400, detail="Reviews are available after delivery only")
 
@@ -443,7 +446,7 @@ async def create_review(request: Request, background_tasks: BackgroundTasks) -> 
     return {"success": True, "review": serialize_doc(doc)}
 
 
-@router.post("/seed")
+@router.post("/seed", dependencies=[Depends(require_admin)])
 def seed_dummy_reviews() -> dict[str, Any]:
     import random
     db = get_db()

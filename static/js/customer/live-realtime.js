@@ -841,6 +841,7 @@
             user_id: userId(),
             name: userName(),
         });
+        params.set("token", localStorage.getItem("of_access_token") || "");
         setConnectionStatus("Connecting", false);
         state.ws = new WebSocket(`${protocol}//${window.location.host}/ws?${params.toString()}`);
         state.ws.addEventListener("open", () => {

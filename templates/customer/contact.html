@@ -1243,7 +1243,7 @@
 
     <!-- MAIN JS (for header) -->
 
-    <script src="/static/js/customer/app.js?v=banners-1"></script>
+    <script src="/static/js/customer/app.js?v=auth-session-fix-1"></script>
 
 
 
@@ -1258,14 +1258,7 @@
         contactForm.addEventListener(
             "submit",
 
-            function(event) {
-
-                /*
-                Remove event.preventDefault()
-                when your backend POST /contact
-                API is ready.
-                */
-
+            async function(event) {
                 event.preventDefault();
 
 
@@ -1285,33 +1278,24 @@
                     "Sending...";
 
 
-                setTimeout(function() {
-
+                try {
+                    const payload = Object.fromEntries(new FormData(contactForm).entries());
+                    const response = await fetch("/api/contact", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await response.json();
+                    if (!response.ok || data.success === false) throw new Error(data.detail || data.message || "Could not send message");
+                    alert(data.message || "Your message has been sent successfully.");
+                    contactForm.reset();
+                } catch (error) {
+                    alert(error.message || "Could not send your message. Please try again.");
+                } finally {
                     submitButton.disabled = false;
-
                     submitButton.textContent =
                         originalText;
-
-
-                    /*
-                    If showToast() already exists
-                    inside app.js, you can use:
-
-                    showToast(
-                        "Message sent successfully"
-                    );
-
-                    Otherwise alert() works.
-                    */
-
-                    alert(
-                        "Your message has been sent successfully."
-                    );
-
-
-                    contactForm.reset();
-
-                }, 1000);
+                }
 
             }
         );

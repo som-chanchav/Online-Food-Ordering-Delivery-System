@@ -65,6 +65,9 @@ Important settings:
 - `REVIEW_SEED_ENABLED=false`: keeps the dangerous review demo seed endpoint disabled.
 - `PASSWORD_HASH_ITERATIONS=260000`: PBKDF2 password hash strength.
 - `PASSWORD_RESET_EXPIRE_MINUTES=60`: password reset link lifetime.
+- `AUTH_SECRET`: HMAC secret for signed Bearer access tokens. Use at least 32 random characters.
+- `AUTH_TOKEN_EXPIRE_MINUTES`: access-token lifetime (default 8 hours).
+- `BAKONG_WEBHOOK_SECRET`: shared secret used to verify `X-Bakong-Signature`.
 - `TELEGRAM_*`: Telegram bot notifications.
 - `BAKONG_*`: Bakong/QR payment settings.
 - `MAIL_*`: SMTP email delivery status settings.
@@ -85,4 +88,18 @@ Both folders are ignored by git.
 - Successful and failed logins are stored in MongoDB collection `login_history`; users also receive `last_login_at` and `login_count`.
 - Forgot Password creates a one-time reset token in MongoDB collection `password_resets`. If SMTP is not configured, the API returns the reset link for local testing.
 - `/api/reviews/seed` is disabled unless `REVIEW_SEED_ENABLED=true`; when enabled it deletes only mock reviews marked with `seed_source=mock_reviews`.
-- API authentication and backend role enforcement should be the next major hardening step before real production use.
+- API requests now use signed Bearer tokens and backend role/ownership checks. Existing browser sessions must log in again after upgrading.
+
+## Tests
+
+```powershell
+py -m pip install -r requirements-dev.txt
+py -m pytest
+```
+
+The transaction integration test requires the Docker replica set:
+
+```powershell
+$env:MONGO_TEST_URL="mongodb://127.0.0.1:27017/?replicaSet=rs0"
+py -m pytest -m integration
+```

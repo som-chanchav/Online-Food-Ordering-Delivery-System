@@ -1063,6 +1063,28 @@ select {
     background: #ffd7cf;
 }
 
+.bakong-check-btn {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 16px;
+    color: #fff;
+    background: #b3261e;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.bakong-check-btn[hidden] {
+    display: none;
+}
+
+.bakong-check-btn:disabled {
+    cursor: wait;
+    opacity: .58;
+}
+
 .bakong-qr-wrap {
     grid-template-columns: 156px minmax(0, 1fr);
     align-items: start;

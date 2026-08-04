@@ -8,7 +8,7 @@ services:
     env_file:
       - .env
     environment:
-      MONGO_URL: mongodb://mongodb:27017/
+      MONGO_URL: mongodb://mongodb:27017/?replicaSet=rs0
       MONGO_DB_NAME: ${MONGO_DB_NAME:-online_food_db}
       GOOGLE_REDIRECT_URI: http://127.0.0.1:8001/api/auth/google/callback
     depends_on:
@@ -19,12 +19,13 @@ services:
   mongodb:
     image: mongo:7
     container_name: online-food-mongodb
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
     volumes:
       - ./data/mongodb:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]}).ok }\" | grep 1"]
       interval: 5s
       timeout: 5s
       retries: 12

@@ -10,7 +10,8 @@ from typing import Any, Optional
 from bson import ObjectId
 from bson.errors import InvalidId
 from bakong_khqr import KHQR
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from api.security import get_current_user, get_optional_user, normalize_role, require_admin, require_management, require_roles
 from pymongo import DESCENDING
 
 from config import (
@@ -28,6 +29,7 @@ from database.database import (
     now_iso,
     serialize_doc,
     serialize_docs,
+    run_in_transaction,
 )
 from models.order import (
     DeliveryAcceptRequest,
@@ -1107,13 +1109,29 @@ async def save_delivery_upload(photo: UploadFile) -> str:
 
 
 @router.get("")
-def list_orders(status_filter: Optional[str] = None) -> dict[str, Any]:
+def list_orders(
+    status_filter: Optional[str] = None,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
     db = get_db()
 
     query: dict[str, Any] = {}
 
     if status_filter:
         query["status"] = status_filter
+    role = normalize_role(current_user.get("role_name"))
+    current_user_id = str(current_user.get("_id") or "")
+    if role == "customer":
+        query["user_id"] = current_user_id
+    elif role in {"delivery", "delivery staff", "driver"}:
+        query["order_type"] = {"$regex": "^delivery$", "$options": "i"}
+        query["$or"] = [
+            {"driver_id": current_user_id},
+            {"delivery_driver_id": current_user_id},
+            *unassigned_delivery_driver_conditions(),
+        ]
+    elif role not in {"admin", "restaurant", "restaurant owner", "staff"}:
+        raise HTTPException(status_code=403, detail="You do not have permission to view orders")
 
     rows = list(db.orders.find(query).sort("created_at", DESCENDING))
 
@@ -1126,7 +1144,7 @@ def list_orders(status_filter: Optional[str] = None) -> dict[str, Any]:
     }
 
 
-@router.get("/delivery-failures")
+@router.get("/delivery-failures", dependencies=[Depends(require_management)])
 def list_delivery_failures() -> dict[str, Any]:
     db = get_db()
     rows = list(
@@ -1154,7 +1172,9 @@ def list_delivery_failures() -> dict[str, Any]:
 
 
 @router.get("/user/{user_id}")
-def list_user_orders(user_id: str) -> dict[str, Any]:
+def list_user_orders(user_id: str, current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    if str(current_user.get("_id")) != user_id and normalize_role(current_user.get("role_name")) not in {"admin", "restaurant", "staff"}:
+        raise HTTPException(status_code=403, detail="You can only view your own orders")
     db = get_db()
 
     rows = list(
@@ -1171,7 +1191,9 @@ def list_user_orders(user_id: str) -> dict[str, Any]:
 
 
 @router.get("/driver/{driver_id}")
-def list_driver_orders(driver_id: str) -> dict[str, Any]:
+def list_driver_orders(driver_id: str, current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    if str(current_user.get("_id")) != driver_id and normalize_role(current_user.get("role_name")) not in {"admin", "restaurant", "staff"}:
+        raise HTTPException(status_code=403, detail="You can only view your own delivery orders")
     db = get_db()
     driver_id = str(driver_id or "").strip()
 
@@ -1238,8 +1260,7 @@ def get_order(order_id: str) -> dict[str, Any]:
     }
 
 
-@router.post("")
-async def create_order(
+def create_order_transaction_body(
     payload: OrderCreate,
     background_tasks: BackgroundTasks,
 ) -> dict[str, Any]:
@@ -1545,7 +1566,18 @@ async def create_order(
     }
 
 
-@router.patch("/{order_id}/status")
+@router.post("")
+def create_order(
+    payload: OrderCreate,
+    background_tasks: BackgroundTasks,
+    current_user: dict[str, Any] | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    if payload.user_id and (not current_user or str(current_user.get("_id")) != str(payload.user_id)):
+        raise HTTPException(status_code=403, detail="The order user does not match the authenticated account")
+    return run_in_transaction(lambda: create_order_transaction_body(payload, background_tasks))
+
+
+@router.patch("/{order_id}/status", dependencies=[Depends(require_roles("admin", "restaurant", "staff", "delivery", "delivery staff", "driver"))])
 def update_order_status(
     order_id: str,
     payload: OrderStatusUpdate,
@@ -1712,9 +1744,12 @@ def accept_delivery_order(
     order_id: str,
     payload: DeliveryAcceptRequest,
     background_tasks: BackgroundTasks,
+    current_user: dict[str, Any] = Depends(require_roles("delivery", "delivery staff", "driver")),
 ) -> dict[str, Any]:
     db = get_db()
     driver_id = payload.driver_id.strip()
+    if driver_id != str(current_user.get("_id") or ""):
+        raise HTTPException(status_code=403, detail="Driver identity does not match the access token")
     if not driver_id:
         raise HTTPException(status_code=400, detail="Driver login is required")
 
@@ -1809,7 +1844,7 @@ def accept_delivery_order(
     }
 
 
-@router.patch("/{order_id}/arrived")
+@router.patch("/{order_id}/arrived", dependencies=[Depends(require_roles("delivery", "delivery staff", "driver"))])
 def mark_delivery_arrived(
     order_id: str,
     payload: DeliveryArrivedRequest,
@@ -1881,7 +1916,7 @@ def mark_delivery_arrived(
     }
 
 
-@router.post("/{order_id}/delivery-contact-log")
+@router.post("/{order_id}/delivery-contact-log", dependencies=[Depends(require_roles("delivery", "delivery staff", "driver"))])
 def log_delivery_contact(
     order_id: str,
     payload: DeliveryContactLogRequest,
@@ -1936,7 +1971,7 @@ def log_delivery_contact(
     }
 
 
-@router.patch("/{order_id}/delivery-failed")
+@router.patch("/{order_id}/delivery-failed", dependencies=[Depends(require_roles("delivery", "delivery staff", "driver"))])
 def mark_delivery_failed(
     order_id: str,
     payload: DeliveryFailureRequest,
@@ -2079,7 +2114,7 @@ def mark_delivery_failed(
     }
 
 
-@router.patch("/{order_id}/delivery-failure-action")
+@router.patch("/{order_id}/delivery-failure-action", dependencies=[Depends(require_management)])
 def delivery_failure_admin_action(
     order_id: str,
     payload: DeliveryFailureAdminActionRequest,
@@ -2256,7 +2291,7 @@ def delivery_failure_admin_action(
     }
 
 
-@router.post("/{order_id}/delivery-photo")
+@router.post("/{order_id}/delivery-photo", dependencies=[Depends(require_roles("delivery", "delivery staff", "driver"))])
 async def upload_delivery_photo(
     order_id: str,
     background_tasks: BackgroundTasks,
@@ -2319,7 +2354,7 @@ async def upload_delivery_photo(
     }
 
 
-@router.patch("/{order_id}/payment-status")
+@router.patch("/{order_id}/payment-status", dependencies=[Depends(require_management)])
 def update_payment_status(
     order_id: str,
     payload: PaymentStatusUpdate,
@@ -2397,12 +2432,14 @@ def update_payment_status(
 
 
 @router.patch("/{order_id}/cancel")
-def cancel_order(order_id: str, background_tasks: BackgroundTasks) -> dict[str, Any]:
+def cancel_order(order_id: str, background_tasks: BackgroundTasks, current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
     db = get_db()
 
     order = db.orders.find_one({"_id": order_id})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    if str(order.get("user_id") or "") != str(current_user.get("_id") or "") and normalize_role(current_user.get("role_name")) not in {"admin", "restaurant", "staff"}:
+        raise HTTPException(status_code=403, detail="You cannot cancel this order")
 
     if order["status"] == "Cancelled":
         raise HTTPException(
@@ -2447,7 +2484,7 @@ def cancel_order(order_id: str, background_tasks: BackgroundTasks) -> dict[str, 
     }
 
 
-@router.delete("/{order_id}")
+@router.delete("/{order_id}", dependencies=[Depends(require_admin)])
 def delete_order(order_id: str) -> dict[str, Any]:
     db = get_db()
 

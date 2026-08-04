@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
+from api.security import require_admin
 from pydantic import BaseModel
 
 from database.database import get_db, now_iso
@@ -117,12 +118,11 @@ def _validate_updates(updates: dict[str, Any]) -> dict[str, Any]:
     return updates
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require_admin)])
 def get_settings(
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     return {"success": True, "settings": get_app_settings()}
 
 
@@ -145,13 +145,12 @@ def get_public_settings() -> dict[str, Any]:
     }
 
 
-@router.patch("")
+@router.patch("", dependencies=[Depends(require_admin)])
 def update_settings(
     payload: AppSettingsUpdate,
     x_user_role: str | None = Header(default=None),
     x_user_id: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    _require_admin(x_user_role, x_user_id)
     db = get_db()
     updates = payload.model_dump(exclude_unset=True)
     _validate_updates(updates)

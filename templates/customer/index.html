@@ -4,10 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>storfoode - Online Shop</title>
-    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=homepage-banner-compact-1">
+    <link rel="stylesheet" href="/static/css/customer/group3-style.css?v=homepage-loader-1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.4/dist/dotlottie-wc.js" type="module"></script>
 </head>
-<body class="customer-body">
+<body class="customer-body" aria-busy="true">
+    <div id="homepageInitialLoader" class="homepage-initial-loader" role="status" aria-live="polite" aria-label="កំពុងរៀបចំមុខម្ហូប" aria-atomic="true">
+        <div class="homepage-loader-card">
+            <span class="homepage-loader-kicker"><i class="fas fa-bowl-food" aria-hidden="true"></i> storfoode</span>
+            <dotlottie-wc class="homepage-loader-animation" src="https://lottie.host/9c4698e6-7669-4358-bca6-a6b8e91571ba/bjTidBZOVb.lottie" autoplay loop></dotlottie-wc>
+            <strong>កំពុងរៀបចំមុខម្ហូបឆ្ងាញ់ៗ...</strong>
+            <small>សូមរង់ចាំបន្តិច</small>
+        </div>
+    </div>
     <!-- Top Promo Bar -->
     <div class="promo-bar" style="display: block; width: 100%; padding: 10px 0; background: #c70f18;">
         <marquee behavior="scroll" direction="left" scrollamount="6" style="color: white; font-size: 14px; font-family: 'Battambang', sans-serif;">
@@ -178,7 +187,7 @@
     </a>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script src="/static/js/customer/app.js?v=homepage-banner-compact-1"></script>
+    <script src="/static/js/customer/app.js?v=auth-session-fix-1"></script>
     <script src="/static/js/customer/delivery-arrival-alert.js?v=arrival-tip-1"></script>
 </body>
 </html>
