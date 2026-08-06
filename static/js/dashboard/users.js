@@ -35,6 +35,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let allUsers = [];
 
+    async function authFetch(url, options = {}) {
+        const headers = { ...(options.headers || {}) };
+        const token = localStorage.getItem("of_access_token");
+        if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
+        return fetch(url, { ...options, headers });
+    }
+
     function normalizeRoleName(role) {
         return String(role || "").trim().toLowerCase().replace(/[\s_-]+/g, " ");
     }
@@ -164,14 +171,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const url = params.toString() ? `/api/users?${params.toString()}` : "/api/users";
 
         try {
-            const response = await fetch(url, { cache: "no-store" });
+            const response = await authFetch(url, { cache: "no-store" });
             const data = await response.json();
             if (!response.ok || !data.success) {
                 throw new Error(data.detail || data.error || "Failed to load");
             }
             allUsers = Array.isArray(data.users) ? data.users : [];
             if (currentRoleInfo.apiRole && allUsers.length === 0) {
-                const fallbackResponse = await fetch("/api/users", { cache: "no-store" });
+                const fallbackResponse = await authFetch("/api/users", { cache: "no-store" });
                 const fallbackData = await fallbackResponse.json();
                 if (fallbackResponse.ok && fallbackData.success && Array.isArray(fallbackData.users)) {
                     allUsers = fallbackData.users.filter(roleMatchesCurrentPage);
@@ -218,8 +225,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const avatarFile = userAvatarInput?.files?.[0];
         if (avatarFile) payload.append("avatar", avatarFile);
 
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> រក្សាទុក...';
         try {
-            const response = await fetch(id ? `/api/users/${id}` : "/api/users", {
+            const response = await authFetch(id ? `/api/users/${id}` : "/api/users", {
                 method: id ? "PUT" : "POST",
                 body: payload,
             });
@@ -232,14 +241,16 @@ document.addEventListener("DOMContentLoaded", () => {
             await loadUsers();
         } catch (error) {
             alert(error.message || "Request failed");
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = 'រក្សាទុក';
         }
     }
 
     async function deleteUser(id) {
-        if (!confirm("តើអ្នកពិតជាចង់លុបអ្នកប្រើប្រាស់នេះមែនទេ?")) return;
-
+        if (!confirm("តើអ្នកប្រាកដជាចង់លុបអ្នកប្រើប្រាស់នេះទេ?")) return;
         try {
-            const response = await fetch(`/api/users/${id}`, { method: "DELETE" });
+            const response = await authFetch(`/api/users/${id}`, { method: "DELETE" });
             const data = await response.json();
             if (!response.ok || !data.success) {
                 throw new Error(data.detail || data.error || "លុបមិនបាន");

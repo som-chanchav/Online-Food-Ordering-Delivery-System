@@ -48,6 +48,11 @@
                     <span class="nav-label">Review អតិថិជន</span>
                     <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
                 </a>
+                <a class="nav-tab" href="/restaurant/dashboard#cashout-section" id="nav-cashout">
+                    <span class="nav-icon"><i class="fas fa-money-bill-transfer" aria-hidden="true" style="color:#10b981;"></i></span>
+                    <span class="nav-label">ដកលុយអ្នកដឹក</span>
+                    <span class="nav-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                </a>
                 <div class="dashboard-nav-group">
                     <button class="dashboard-nav-group-toggle" type="button" aria-expanded="false" aria-controls="restaurantReviewFeedbackNav">
                         <span class="dashboard-nav-group-label">
@@ -155,11 +160,21 @@
                     <div class="role-panel-head"><h2 id="roleActivityPanelTitle">Review អតិថិជន</h2></div>
                     <div id="roleActivityPanel" class="role-table"></div>
                 </section>
+                <section class="role-panel cashout-panel" id="cashout-section">
+                    <div class="role-panel-head" style="display:flex;align-items:center;justify-content:space-between;">
+                        <h2 id="roleCashoutPanelTitle"><i class="fas fa-money-bill-transfer" style="color:#10b981;"></i> សំណើដកប្រាក់អ្នកដឹកជញ្ជូន</h2>
+                        <button type="button" class="status-btn secondary" style="font-size:12px;" onclick="fetchCashoutRequests()">
+                            <i class="fas fa-sync-alt"></i> ធ្វើឲ្យទាន់សម័យ
+                        </button>
+                    </div>
+                    <div id="roleCashoutPanel" class="role-table" style="max-height:500px; overflow-y:auto;"></div>
+                </section>
             </section>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/static/js/dashboard/role-dashboard.js?v=delivery-flow-1"></script>
+    <script src="/static/js/dashboard/cashouts.js?v=cashout-standard-2"></script>
 </body>
 </html>

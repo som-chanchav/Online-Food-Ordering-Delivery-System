@@ -526,14 +526,8 @@ function updateReportDownloadLinks() {
     const period = encodeURIComponent(state.reportPeriod || "daily");
     const csvLink = document.querySelector("#downloadSalesCsv");
     const excelLink = document.querySelector("#exportSalesExcel");
-    if (csvLink) {
-        csvLink.href = `${API}/reports/sales/export/csv?period=${period}`;
-        csvLink.setAttribute("download", `sales-report-${state.reportPeriod || "daily"}.csv`);
-    }
-    if (excelLink) {
-        excelLink.href = `${API}/reports/sales/export/excel?period=${period}`;
-        excelLink.setAttribute("download", `joined-sales-report-${state.reportPeriod || "daily"}.xlsx`);
-    }
+    bindAuthorizedDownload(csvLink, `/reports/sales/export/csv?period=${period}`, `sales-report-${state.reportPeriod || "daily"}.csv`);
+    bindAuthorizedDownload(excelLink, `/reports/sales/export/excel?period=${period}`, `joined-sales-report-${state.reportPeriod || "daily"}.xlsx`);
 }
 
 function percentLabel(value) {

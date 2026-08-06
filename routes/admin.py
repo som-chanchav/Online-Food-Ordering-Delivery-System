@@ -164,6 +164,10 @@ def dashboard_pos():
 def dashboard_orders():
     return dashboard_page("orders.html")
 
+@router.get("/dashboard/cashouts", response_class=HTMLResponse)
+def dashboard_cashouts():
+    return dashboard_page("cashouts.html")
+
 
 @router.get("/dashboard/delivery-failures", response_class=HTMLResponse)
 def dashboard_delivery_failures():

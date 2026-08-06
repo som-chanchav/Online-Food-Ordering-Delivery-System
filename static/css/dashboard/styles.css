@@ -2634,3 +2634,170 @@ select {
         grid-template-columns: 42px minmax(0, 1fr) 42px;
     }
 }
+
+/* ── Driver Cashout / Withdrawal Table ── */
+.cashout-panel { margin-top: 24px; }
+.cashout-panel .overview-panel-head h2,
+.cashout-panel .role-panel-head h2 {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 18px; font-weight: 600;
+}
+
+.withdrawal-table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+}
+
+.withdrawal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.withdrawal-table thead {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    position: sticky; top: 0; z-index: 2;
+}
+
+.withdrawal-table th {
+    padding: 14px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: #334155;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.withdrawal-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.withdrawal-table tbody tr:hover {
+    background: #f8fafc;
+    transition: background 0.15s ease;
+}
+
+.withdrawal-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.withdrawal-table td strong {
+    color: #1e293b;
+    font-weight: 600;
+}
+
+.withdrawal-table td span {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.withdrawal-table td a {
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 12px;
+}
+.withdrawal-table td a:hover { text-decoration: underline; }
+
+/* Badge statuses for cashout */
+.badge.processing {
+    color: #1e40af;
+    background: #dbeafe;
+}
+.badge.completed {
+    color: #065f46;
+    background: #d1fae5;
+}
+.badge.rejected {
+    color: #991b1b;
+    background: #fee2e2;
+}
+.badge.finalizing {
+    color: #7c2d12;
+    background: #ffedd5;
+}
+
+/* Action buttons */
+.withdrawal-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.withdrawal-decision-btn {
+    padding: 7px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.withdrawal-decision-btn.approve {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
+}
+.withdrawal-decision-btn.approve:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+}
+
+.withdrawal-decision-btn.reject {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3);
+}
+.withdrawal-decision-btn.reject:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+}
+
+.withdrawal-actions input[type="file"] {
+    font-size: 12px;
+    max-width: 180px;
+}
+
+.dashboard-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    color: #94a3b8;
+    text-align: center;
+    gap: 8px;
+}
+.dashboard-empty-state strong {
+    font-size: 16px;
+    color: #64748b;
+}
+.dashboard-empty-state span {
+    font-size: 14px;
+}
+
+@media (max-width: 768px) {
+    .withdrawal-table th,
+    .withdrawal-table td {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+    .withdrawal-decision-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+}

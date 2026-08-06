@@ -12,7 +12,7 @@ from pymongo import ASCENDING
 
 from config import UPLOADS_DIR
 from database.database import get_db, serialize_docs, serialize_doc, generate_object_id, hash_password, now_iso
-from api.security import get_current_user, require_admin as require_admin_user
+from api.security import get_current_user, require_admin as require_admin_user, require_management
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -371,7 +371,7 @@ def list_driver_cashout_requests(
     if status:
         query["status"] = str(status).strip().title()
 
-    if role == "admin":
+    if role in {"admin", "restaurant", "restaurant owner"}:
         if user_id:
             query["driver_id"] = str(user_id)
     else:
@@ -407,7 +407,7 @@ def list_driver_cashout_requests(
 def approve_driver_cashout_request(
     request_id: str,
     payload: CashoutDecisionRequest | None = None,
-    _admin: dict[str, Any] = Depends(require_admin_user),
+    _admin: dict[str, Any] = Depends(require_management),
 ) -> dict[str, Any]:
     db = get_db()
     request_doc = db.payout_requests.find_one({"_id": request_id})
@@ -458,7 +458,7 @@ async def pay_driver_cashout_request(
     payment_reference: str = Form(""),
     note: str = Form(""),
     payment_proof: UploadFile = File(...),
-    _admin: dict[str, Any] = Depends(require_admin_user),
+    _admin: dict[str, Any] = Depends(require_management),
 ) -> dict[str, Any]:
     db = get_db()
     request_doc = db.payout_requests.find_one({"_id": request_id})
@@ -536,7 +536,7 @@ async def pay_driver_cashout_request(
 def reject_driver_cashout_request(
     request_id: str,
     payload: CashoutDecisionRequest | None = None,
-    _admin: dict[str, Any] = Depends(require_admin_user),
+    _admin: dict[str, Any] = Depends(require_management),
 ) -> dict[str, Any]:
     db = get_db()
     request_doc = db.payout_requests.find_one({"_id": request_id})

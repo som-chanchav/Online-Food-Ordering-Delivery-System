@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Shared dashboard utilities - loaded by every dashboard page.
  */
 const API = "/api";
@@ -106,6 +106,48 @@ async function api(path, options = {}) {
     try { data = text ? JSON.parse(text) : {}; } catch (error) { throw new Error(`API error for ${path}`); }
     if (!response.ok || data.success === false) { throw new Error(data.error || data.detail || "Request failed"); }
     return data;
+}
+
+async function downloadAuthorizedFile(path, filename) {
+    const headers = {};
+    const token = localStorage.getItem("of_access_token");
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const user = state.user || JSON.parse(localStorage.getItem("of_user") || "null");
+    if (user?.role_name) headers["X-User-Role"] = user.role_name;
+    if (user?.id || user?._id) headers["X-User-Id"] = user.id || user._id;
+
+    const response = await fetch(`${API}${path}`, { headers });
+    if (!response.ok) {
+        let message = "Download failed";
+        try {
+            const data = await response.json();
+            message = data.error || data.detail || message;
+        } catch (error) {}
+        throw new Error(message);
+    }
+
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function bindAuthorizedDownload(link, path, filename) {
+    if (!link) return;
+    link.href = `${API}${path}`;
+    link.setAttribute("download", filename);
+    link.onclick = async (event) => {
+        event.preventDefault();
+        try {
+            await downloadAuthorizedFile(path, filename);
+        } catch (error) {
+            toast(error.message);
+        }
+    };
 }
 
 function toast(message) {
@@ -275,6 +317,7 @@ const dashboardNavigation = [
     { label: "ប្រភេទអាហារ", href: "/dashboard/foods/categories", icon: "fa-tags", paths: ["/dashboard/foods/categories"] },
     { label: "ផលិតផល", href: "/dashboard/foods", icon: "fa-cube", paths: ["/dashboard/foods", "/dashboard/foods/insert", "/dashboard/foods/update"] },
     { label: "ការបញ្ជាទិញ", href: "/dashboard/orders", icon: "fa-clipboard-list", paths: ["/dashboard/orders"] },
+    { label: "ដកលុយអ្នកដឹក", href: "/dashboard/cashouts", icon: "fa-money-bill-transfer", paths: ["/dashboard/cashouts"] },
     { label: "Delivery Failures", href: "/dashboard/delivery-failures", icon: "fa-triangle-exclamation", paths: ["/dashboard/delivery-failures"] },
     { label: "Promo Code / Coupon", href: "/dashboard/coupons", icon: "fa-ticket", paths: ["/dashboard/coupons", "/dashboard/coupons/create", "/dashboard/coupons/update"] },
     { label: "Banner / Slider", href: "/dashboard/banners", icon: "fa-images", paths: ["/dashboard/banners"] },
@@ -1201,7 +1244,7 @@ async function loadDashboardData() {
         api("/reports/finance").catch(() => ({ finance: null })),
         api("/reports/overview").catch(() => ({ overview: null })),
         api("/settings/public").catch(() => ({ settings: null })),
-        dashboardUserRole() === "admin"
+        ["admin", "restaurant", "restaurant owner"].includes(dashboardUserRole())
             ? api("/users/driver/cashout-requests").catch(() => ({ requests: [] }))
             : Promise.resolve({ requests: [] }),
     ];

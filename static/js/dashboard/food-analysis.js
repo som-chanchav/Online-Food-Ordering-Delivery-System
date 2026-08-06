@@ -20,9 +20,7 @@ async function initAnalysisDashboard() {
 
 async function loadAnalysisData(period) {
     try {
-        const response = await fetch(`/api/analytics/food?period=${period}`);
-        if (!response.ok) throw new Error("Failed to fetch analytics");
-        const data = await response.json();
+        const data = await api(`/analytics/food?period=${encodeURIComponent(period)}`);
         
         renderKPIs(data.kpis);
         renderCharts(data.charts);
@@ -30,8 +28,9 @@ async function loadAnalysisData(period) {
         
         const csvBtn = document.getElementById("downloadFoodCsv");
         const excelBtn = document.getElementById("downloadFoodExcel");
-        if (csvBtn) csvBtn.href = `/api/analytics/food/export/csv?period=${period}`;
-        if (excelBtn) excelBtn.href = `/api/analytics/food/export/excel?period=${period}`;
+        const encodedPeriod = encodeURIComponent(period);
+        bindAuthorizedDownload(csvBtn, `/analytics/food/export/csv?period=${encodedPeriod}`, `food-analysis-${period}.csv`);
+        bindAuthorizedDownload(excelBtn, `/analytics/food/export/excel?period=${encodedPeriod}`, `food-analysis-${period}.xlsx`);
     } catch (err) {
         console.error(err);
         toast("Error loading analytics data: " + err.message);

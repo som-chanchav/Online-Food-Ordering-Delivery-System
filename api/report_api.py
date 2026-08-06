@@ -22,6 +22,8 @@ router = APIRouter(prefix="/api", tags=["reports"])
 REPORT_PERIODS = {"daily": 10, "monthly": 7, "yearly": 4}
 REPORT_PERIOD_LABELS = {"daily": "Date", "monthly": "Month", "yearly": "Year"}
 REPORT_PERIOD_NAMES = {"daily": "Daily", "monthly": "Monthly", "yearly": "Yearly"}
+WORKBOOK_BRAND = "STORFOODE"
+WORKBOOK_SUBTITLE = "Online Food Ordering & Delivery System"
 
 
 def active_order_query() -> dict[str, Any]:
@@ -262,29 +264,35 @@ def workbook_styles_xml() -> str:
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        '<fonts count="4">'
-        '<font><sz val="11"/><name val="Battambang"/></font>'
-        '<font><b/><sz val="18"/><color rgb="FFE9151F"/><name val="Battambang"/></font>'
-        '<font><sz val="11"/><color rgb="FF64748B"/><name val="Battambang"/></font>'
-        '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Battambang"/></font>'
+        '<fonts count="6">'
+        '<font><sz val="10"/><color rgb="FF1F2937"/><name val="Calibri"/></font>'
+        '<font><b/><sz val="20"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+        '<font><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+        '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+        '<font><sz val="10"/><color rgb="FF64748B"/><name val="Calibri"/></font>'
+        '<font><b/><sz val="13"/><color rgb="FFB91C1C"/><name val="Calibri"/></font>'
         '</fonts>'
-        '<fills count="3">'
+        '<fills count="5">'
         '<fill><patternFill patternType="none"/></fill>'
         '<fill><patternFill patternType="gray125"/></fill>'
-        '<fill><patternFill patternType="solid"><fgColor rgb="FFE9151F"/><bgColor indexed="64"/></patternFill></fill>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFB91C1C"/><bgColor indexed="64"/></patternFill></fill>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFF9FAFB"/><bgColor indexed="64"/></patternFill></fill>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFFFF1F2"/><bgColor indexed="64"/></patternFill></fill>'
         '</fills>'
-        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0">'
-        '<alignment horizontal="center" vertical="center"/></xf></cellStyleXfs>'
-        '<cellXfs count="4">'
-        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">'
-        '<alignment horizontal="center" vertical="center"/></xf>'
-        '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1">'
-        '<alignment horizontal="center" vertical="center"/></xf>'
-        '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1">'
-        '<alignment horizontal="center" vertical="center"/></xf>'
-        '<xf numFmtId="0" fontId="3" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">'
-        '<alignment horizontal="center" vertical="center"/></xf>'
+        '<borders count="2">'
+        '<border><left/><right/><top/><bottom/><diagonal/></border>'
+        '<border><left style="thin"><color rgb="FFE5E7EB"/></left><right style="thin"><color rgb="FFE5E7EB"/></right><top style="thin"><color rgb="FFE5E7EB"/></top><bottom style="thin"><color rgb="FFE5E7EB"/></bottom><diagonal/></border>'
+        '</borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        '<cellXfs count="8">'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>'
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+        '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+        '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+        '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+        '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+        '<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+        '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
         '</cellXfs>'
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
         '</styleSheet>'
@@ -292,21 +300,27 @@ def workbook_styles_xml() -> str:
 
 
 def worksheet_xml(rows: list[list[Any]]) -> str:
+    rows = [[WORKBOOK_BRAND], [WORKBOOK_SUBTITLE], *rows]
     xml_rows = []
     max_cols = max((len(row) for row in rows), default=1)
+    header_row_index = next((index for index, row in enumerate(rows, start=1) if len(row) > 1), len(rows) + 1)
     column_xml = "".join(
-        f'<col min="{index}" max="{index}" width="18" customWidth="1"/>'
+        f'<col min="{index}" max="{index}" width="{28 if index == 1 else 18}" customWidth="1"/>'
         for index in range(1, max_cols + 1)
     )
     for row_index, row in enumerate(rows, start=1):
         cells = []
-        style = ' s="0"'
+        style = ' s="4"'
         if row_index == 1:
             style = ' s="1"'
-        elif row_index in {2, 3}:
+        elif row_index == 2:
             style = ' s="2"'
-        elif row_index == 5:
+        elif row_index < header_row_index:
+            style = ' s="6"' if row_index == 3 else ' s="7"'
+        elif row_index == header_row_index:
             style = ' s="3"'
+        elif (row_index - header_row_index) % 2 == 0:
+            style = ' s="5"'
         for col_index, value in enumerate(row):
             cell_ref = f"{excel_column_name(col_index)}{row_index}"
             if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -317,25 +331,33 @@ def worksheet_xml(rows: list[list[Any]]) -> str:
                 )
         height = ""
         if row_index == 1:
-            height = ' ht="28" customHeight="1"'
-        elif row_index in {2, 3, 5}:
+            height = ' ht="30" customHeight="1"'
+        elif row_index == 2:
+            height = ' ht="20" customHeight="1"'
+        elif row_index == header_row_index:
             height = ' ht="22" customHeight="1"'
+        elif row_index < header_row_index:
+            height = ' ht="19" customHeight="1"'
         xml_rows.append(f'<row r="{row_index}"{height}>{"".join(cells)}</row>')
-    merge_xml = ""
-    if max_cols > 1 and rows:
-        merge_xml = (
-            '<mergeCells count="3">'
-            f'<mergeCell ref="A1:{excel_column_name(max_cols - 1)}1"/>'
-            f'<mergeCell ref="A2:{excel_column_name(max_cols - 1)}2"/>'
-            f'<mergeCell ref="A3:{excel_column_name(max_cols - 1)}3"/>'
-            '</mergeCells>'
-        )
+    merge_refs = [
+        f'<mergeCell ref="A{row_index}:{excel_column_name(max_cols - 1)}{row_index}"/>'
+        for row_index, row in enumerate(rows[:header_row_index - 1], start=1)
+        if max_cols > 1 and len(row) == 1
+    ]
+    merge_xml = f'<mergeCells count="{len(merge_refs)}">{"".join(merge_refs)}</mergeCells>' if merge_refs else ""
+    auto_filter_xml = ""
+    if header_row_index <= len(rows) and max_cols > 1:
+        auto_filter_xml = f'<autoFilter ref="A{header_row_index}:{excel_column_name(max_cols - 1)}{len(rows)}"/>'
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<sheetViews><sheetView workbookViewId="0"><pane ySplit="{header_row_index}" topLeftCell="A{header_row_index + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
         f'<cols>{column_xml}</cols>'
         f'<sheetData>{"".join(xml_rows)}</sheetData>'
+        f"{auto_filter_xml}"
         f"{merge_xml}"
+        '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
+        '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
         "</worksheet>"
     )
 
@@ -465,8 +487,8 @@ def joined_order_rows(period: str) -> list[list[Any]]:
 def titled_export_rows(period: str, headers: list[str], rows: list[list[Any]]) -> list[list[Any]]:
     return [
         [report_title(period)],
-        [f"Generated At: {generated_at_label()}"],
-        [f"Period: {REPORT_PERIOD_NAMES[period]}"],
+        [f"Generated At: {generated_at_label()}  |  Prepared by: StorFoode Management"],
+        [f"Period: {REPORT_PERIOD_NAMES[period]}  |  Currency: USD  |  Report Status: Final"],
         [],
         headers,
         *rows,
