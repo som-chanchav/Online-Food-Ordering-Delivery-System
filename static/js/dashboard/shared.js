@@ -195,6 +195,8 @@ const ADMIN_TO_RESTAURANT_ROUTES = {
     "/dashboard/foods/update": "/restaurant/menu/update",
     "/dashboard/foods": "/restaurant/menu",
     "/dashboard/orders": "/restaurant/orders",
+    "/dashboard/buyer-history": "/restaurant/buyer-history",
+    "/dashboard/pending-orders": "/restaurant/pending-orders",
     "/dashboard/coupons/create": "/restaurant/coupons",
     "/dashboard/coupons/update": "/restaurant/coupons",
     "/dashboard/coupons": "/restaurant/coupons",
@@ -214,6 +216,8 @@ const RESTAURANT_TO_ADMIN_ROUTES = {
     "/restaurant/menu/update": "/dashboard/foods/update",
     "/restaurant/menu": "/dashboard/foods",
     "/restaurant/orders": "/dashboard/orders",
+    "/restaurant/buyer-history": "/dashboard/buyer-history",
+    "/restaurant/pending-orders": "/dashboard/pending-orders",
     "/restaurant/coupons": "/dashboard/coupons",
     "/restaurant/reviews/feedback": "/dashboard/reviews/feedback",
     "/restaurant/reviews/complaints": "/dashboard/reviews/complaints",
@@ -317,21 +321,33 @@ const dashboardNavigation = [
     { label: "ប្រភេទអាហារ", href: "/dashboard/foods/categories", icon: "fa-tags", paths: ["/dashboard/foods/categories"] },
     { label: "ផលិតផល", href: "/dashboard/foods", icon: "fa-cube", paths: ["/dashboard/foods", "/dashboard/foods/insert", "/dashboard/foods/update"] },
     { label: "ការបញ្ជាទិញ", href: "/dashboard/orders", icon: "fa-clipboard-list", paths: ["/dashboard/orders"] },
+    {
+        label: "គ្រប់គ្រងអតិថិជន",
+        icon: "fa-users",
+        paths: [
+            "/dashboard/reviews",
+            "/dashboard/buyer-history",
+            "/dashboard/pending-orders"
+        ],
+        children: [
+            { label: "ប្រវត្តិអ្នកទីញទាំងអស់", href: "/dashboard/buyer-history", icon: "fa-history", paths: ["/dashboard/buyer-history"] },
+            { label: "ប្រវត្តិកំពុងបញ្ជាទិញ", href: "/dashboard/pending-orders", icon: "fa-spinner", paths: ["/dashboard/pending-orders"] },
+            { label: "Review អតិថិជន", href: "/dashboard/reviews", icon: "fa-star", paths: ["/dashboard/reviews"] }
+        ]
+    },
     { label: "ដកលុយអ្នកដឹក", href: "/dashboard/cashouts", icon: "fa-money-bill-transfer", paths: ["/dashboard/cashouts"] },
     { label: "Delivery Failures", href: "/dashboard/delivery-failures", icon: "fa-triangle-exclamation", paths: ["/dashboard/delivery-failures"] },
     { label: "Promo Code / Coupon", href: "/dashboard/coupons", icon: "fa-ticket", paths: ["/dashboard/coupons", "/dashboard/coupons/create", "/dashboard/coupons/update"] },
     { label: "Banner / Slider", href: "/dashboard/banners", icon: "fa-images", paths: ["/dashboard/banners"] },
     {
-        label: "គ្រប់គ្រងអ្នកប្រើប្រាស់",
+        label: "គ្រប់គ្រងអ្នកប្រើប្រាស់ផ្សេងៗ",
         icon: "fa-users-cog",
         paths: [
-            "/dashboard/reviews",
             "/dashboard/users/staff",
             "/dashboard/users/delivery",
             "/dashboard/users/restaurants",
         ],
         children: [
-            { label: "Review អតិថិជន", href: "/dashboard/reviews", icon: "fa-star", paths: ["/dashboard/reviews"] },
             { label: "បុគ្គលិក", href: "/dashboard/users/staff", icon: "fa-user-tie", paths: ["/dashboard/users/staff"] },
             { label: "អ្នកដឹកជញ្ជូន", href: "/dashboard/users/delivery", icon: "fa-motorcycle", paths: ["/dashboard/users/delivery"] },
             { label: "ម្ចាស់ភោជនីយដ្ឋាន", href: "/dashboard/users/restaurants", icon: "fa-store", paths: ["/dashboard/users/restaurants"] },
@@ -380,8 +396,21 @@ const restaurantNavigation = [
     { label: "គ្រប់គ្រង Menu", href: "/restaurant/menu", icon: "fa-burger", paths: ["/restaurant/menu", "/restaurant/menu/insert", "/restaurant/menu/update"] },
     { label: "ប្រភេទម្ហូប", href: "/restaurant/menu/categories", icon: "fa-tags", paths: ["/restaurant/menu/categories"] },
     { label: "Order ចូលថ្មី", href: "/restaurant/orders", icon: "fa-clipboard-list", paths: ["/restaurant/orders"] },
+    {
+        label: "គ្រប់គ្រងអតិថិជន",
+        icon: "fa-users",
+        paths: [
+            "/restaurant/reviews",
+            "/restaurant/buyer-history",
+            "/restaurant/pending-orders"
+        ],
+        children: [
+            { label: "ប្រវត្តិអ្នកទីញទាំងអស់", href: "/restaurant/buyer-history", icon: "fa-history", paths: ["/restaurant/buyer-history"] },
+            { label: "ប្រវត្តិកំពុងបញ្ជាទិញ", href: "/restaurant/pending-orders", icon: "fa-spinner", paths: ["/restaurant/pending-orders"] },
+            { label: "Review អតិថិជន", href: "/restaurant/reviews", icon: "fa-star", paths: ["/restaurant/reviews"] }
+        ]
+    },
     { label: "Promo Code", href: "/restaurant/coupons", icon: "fa-ticket", paths: ["/restaurant/coupons"] },
-    { label: "Review អតិថិជន", href: "/restaurant/reviews", icon: "fa-star", paths: ["/restaurant/reviews"] },
     {
         label: "Review & Feedback",
         icon: "fa-star-half-alt",

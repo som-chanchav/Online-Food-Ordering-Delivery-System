@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700;900&display=swap');
 
 body,
 button,
@@ -1808,10 +1808,13 @@ li {
     display: flex; justify-content: space-between; align-items: center;
     border: 1px solid transparent; border-radius: 8px;
     padding: 0 12px; margin: 0;
-    color: #536478; cursor: pointer; transition: 0.2s;
+    color: #475569; cursor: pointer; transition: 0.2s;
+    font-weight: 900;
 }
 .nav-group-header span {
     display: flex; align-items: center; gap: 10px;
+    color: inherit;
+    font-weight: inherit;
 }
 .nav-group-header:hover {
     color: #d10f19; border-color: #ffd0d4; background: #fff1f2;

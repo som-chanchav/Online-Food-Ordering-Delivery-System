@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="km">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ប្រវត្តិអ្នកទីញទាំងអស់ - GROUP3 Admin</title>
+    <link rel="stylesheet" href="/static/css/dashboard/styles.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/role-dashboard.css?v=khmer-font-1">
+    <link rel="stylesheet" href="/static/css/dashboard/dashboard.css?v=settings-audit-1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="role-dashboard-body" data-role-dashboard="Admin" data-admin-page="buyer-history">
+    <div class="role-shell">
+        <aside class="role-sidebar">
+            <div class="role-brand">
+                <span class="role-brand-mark">G3</span>
+                <div>
+                    <strong>GROUP3 Admin</strong>
+                    <small>ផ្ទាំងគ្រប់គ្រង</small>
+                </div>
+            </div>
+            <nav class="role-nav dashboard-tabs" aria-label="ផ្ទាំងគ្រប់គ្រង"></nav>
+            <div class="role-sidebar-footer">
+                <a id="roleLogout" href="#" data-dashboard-action="logout">ចាកចេញ</a>
+            </div>
+        </aside>
+        <main class="role-main">
+            <header class="role-header">
+                <div>
+                    <span class="role-kicker">GROUP3 Online Food Ordering</span>
+                    <h1>ប្រវត្តិអ្នកទីញទាំងអស់</h1>
+                    <p>មើលប្រវត្តិអតិថិជនដែលធ្លាប់បានបញ្ជាទិញទាំងអស់។</p>
+                </div>
+                <div class="role-user-pill"><i class="fas fa-history" aria-hidden="true"></i><span id="roleUserName">Admin</span></div>
+            </header>
+            <section class="dashboard-section active">
+                <div class="section-head">
+                    <div>
+                        <h2>បញ្ជីប្រវត្តិអ្នកទិញ</h2>
+                    </div>
+                </div>
+                <div class="data-table" style="box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
+                    <table style="width:100%; border-collapse: collapse; text-align: left; background: #fff;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid #e2e8f0; background: #f8fafc;">
+                                <th style="padding: 16px; color: #475569; font-weight: 600;">លេខរៀង</th>
+                                <th style="padding: 16px; color: #475569; font-weight: 600;">ឈ្មោះអតិថិជន</th>
+                                <th style="padding: 16px; color: #475569; font-weight: 600;">កាលបរិច្ឆេទ</th>
+                                <th style="padding: 16px; color: #475569; font-weight: 600;">សរុប</th>
+                                <th style="padding: 16px; color: #475569; font-weight: 600;">ស្ថានភាព</th>
+                            </tr>
+                        </thead>
+                        <tbody id="buyerHistoryTableBody">
+                            <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b; border-bottom: 1px solid #f1f5f9;">កំពុងទាញយកទិន្នន័យ...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/dashboard/shared.js?v=nav-fix-2"></script>
+    <script>
+        const localStatusLabels = {
+            Pending: "រង់ចាំ", Confirmed: "បានបញ្ជាក់", Preparing: "កំពុងរៀបចំ",
+            Ready: "រួចរាល់", "Out for Delivery": "កំពុងដឹក", Delivered: "បានដឹកជូន",
+            Cancelled: "បានលុប", "Delivery Failed": "ដឹកបរាជ័យ"
+        };
+        function localStatusLabel(s) { return localStatusLabels[s] || s || "-"; }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            initSidebar("ប្រវត្តិអ្នកទីញទាំងអស់");
+            setupDashboardChrome();
+            try {
+                await loadDashboardData();
+                const tbody = document.getElementById("buyerHistoryTableBody");
+                const allOrders = state.orders || [];
+                
+                if (allOrders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">មិនមានប្រវត្តិបញ្ជាទិញទេ</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = allOrders.map((order, index) => {
+                    const dateStr = order.created_at ? new Date(order.created_at.replace(" ", "T")).toLocaleString("en-US", { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-";
+                    return `
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 16px;">${index + 1}</td>
+                        <td style="padding: 16px;"><strong>${escapeHtml(order.customer_name || 'អតិថិជន')}</strong><br><small style="color:#64748b;">${escapeHtml(order.phone || '')}</small></td>
+                        <td style="padding: 16px;">${dateStr}</td>
+                        <td style="padding: 16px; font-weight: 600; color: #0f172a;">${money(order.total)}</td>
+                        <td style="padding: 16px;"><span class="badge ${statusClass(order.status)}">${localStatusLabel(order.status)}</span></td>
+                    </tr>
+                    `;
+                }).join("");
+            } catch (error) {
+                console.error(error);
+                document.getElementById("buyerHistoryTableBody").innerHTML = '<tr><td colspan="5" style="padding: 16px; text-align: center; color: #ef4444;">មានបញ្ហាក្នុងការទាញយកទិន្នន័យ</td></tr>';
+            }
+        });
+    </script>
+</body>
+</html>

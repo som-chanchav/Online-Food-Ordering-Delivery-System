@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="km">
 <head>
     <meta charset="utf-8">
@@ -275,6 +275,54 @@
                             <h2><i class="fas fa-database" style="color:#8b5cf6;"></i> Data Dictionary Modules</h2>
                         </div>
                         <div id="systemModuleGrid" class="system-module-grid"></div>
+                    </section>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:24px;">
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-history" style="color:#3b82f6;"></i> ប្រវត្តិអ្នកទីញទាំងអស់</h2>
+                            <a class="status-btn secondary" href="/dashboard/orders" style="font-size:12px;">មើលទាំងអស់</a>
+                        </div>
+                        <div class="new-orders-table" style="max-height:400px; overflow-y:auto;">
+                            <table class="withdrawal-table" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>លេខរៀង</th>
+                                        <th>ឈ្មោះអតិថិជន</th>
+                                        <th>កាលបរិច្ឆេទ</th>
+                                        <th>សរុប</th>
+                                        <th>ស្ថានភាព</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="allBuyersHistoryTable">
+                                    <!-- Data will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                    
+                    <section class="overview-panel">
+                        <div class="overview-panel-head">
+                            <h2><i class="fas fa-spinner fa-spin" style="color:#f59e0b;" aria-hidden="true"></i> ប្រវត្តិកំពុងបញ្ជាទិញ</h2>
+                            <a class="status-btn secondary" href="/dashboard/orders" style="font-size:12px;">មើលទាំងអស់</a>
+                        </div>
+                        <div class="new-orders-table" style="max-height:400px; overflow-y:auto;">
+                            <table class="withdrawal-table" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>លេខរៀង</th>
+                                        <th>ឈ្មោះអតិថិជន</th>
+                                        <th>មុខម្ហូប</th>
+                                        <th>សរុប</th>
+                                        <th>ស្ថានភាព</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pendingOrdersHistoryTable">
+                                    <!-- Data will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
                 </div>
 

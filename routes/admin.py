@@ -164,6 +164,22 @@ def dashboard_pos():
 def dashboard_orders():
     return dashboard_page("orders.html")
 
+@router.get("/dashboard/buyer-history", response_class=HTMLResponse)
+def dashboard_buyer_history():
+    return dashboard_page("buyer-history.html")
+
+@router.get("/dashboard/pending-orders", response_class=HTMLResponse)
+def dashboard_pending_orders():
+    return dashboard_page("pending-orders.html")
+
+@router.get("/restaurant/buyer-history", response_class=HTMLResponse)
+def restaurant_buyer_history():
+    return dashboard_page("buyer-history.html")
+
+@router.get("/restaurant/pending-orders", response_class=HTMLResponse)
+def restaurant_pending_orders():
+    return dashboard_page("pending-orders.html")
+
 @router.get("/dashboard/cashouts", response_class=HTMLResponse)
 def dashboard_cashouts():
     return dashboard_page("cashouts.html")
