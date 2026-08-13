@@ -5072,4 +5072,88 @@ li {
     white-space: nowrap;
 }
 
+/* Modal Styles */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+}
+.modal-overlay[hidden] {
+    display: none !important;
+}
+.modal-card {
+    background: #ffffff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    padding: 24px;
+    animation: modalPop 0.2s ease-out forwards;
+}
+@keyframes modalPop {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+.modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: #f1f5f9;
+    border: none;
+    color: #64748b;
+    font-size: 24px;
+    line-height: 1;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.modal-close:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+/* Dark Mode Theme */
+html.dark-mode {
+    filter: invert(1) hue-rotate(180deg);
+    background: #ffffff; /* Ensures body inverts to dark */
+}
+html.dark-mode img,
+html.dark-mode video,
+html.dark-mode iframe,
+html.dark-mode .dashboard-theme-toggle {
+    filter: invert(1) hue-rotate(180deg);
+}
+.dashboard-theme-toggle {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    font-size: 20px;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: 0.2s;
+}
+.dashboard-theme-toggle:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
 

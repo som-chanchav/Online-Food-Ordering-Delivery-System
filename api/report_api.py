@@ -4,7 +4,7 @@ import csv
 import io
 import re
 import zipfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -83,6 +83,7 @@ def build_sales_report_rows(period: str) -> list[dict[str, Any]]:
                 "delivery_fee": 0.0,
                 "revenue": 0.0,
                 "paid_orders": 0,
+                "pending_orders": 0,
             }
 
         row = sales_map[key]
@@ -94,6 +95,8 @@ def build_sales_report_rows(period: str) -> list[dict[str, Any]]:
         row["revenue"] = money_value(row["revenue"] + money_value(order.get("total")))
         if order.get("payment_status") == "Paid":
             row["paid_orders"] += 1
+        if str(order.get("status", "")).lower() == "pending":
+            row["pending_orders"] += 1
 
     sales = sorted(sales_map.values(), key=lambda item: item["day"])
     for row in sales:
@@ -624,7 +627,7 @@ def best_selling_report(limit: int = 10) -> dict[str, Any]:
 
 
 @router.get("/reports/finance", dependencies=[Depends(require_management)])
-def finance_report() -> dict[str, Any]:
+def finance_report(period: str = Query("today", pattern="^(today|week|month|year)$")) -> dict[str, Any]:
     db = get_db()
     total_revenue = sum(float(order.get("total", 0)) for order in db.orders.find({"status": {"$ne": "Cancelled"}}))
 
@@ -644,12 +647,116 @@ def finance_report() -> dict[str, Any]:
         else:
             expense["restaurant_name"] = ""
 
+    now = datetime.now()
+    current_date = now.date()
+    if period == "week":
+        period_start = current_date - timedelta(days=current_date.weekday())
+        period_end = period_start + timedelta(days=7)
+    elif period == "month":
+        period_start = current_date.replace(day=1)
+        period_end = (period_start.replace(day=28) + timedelta(days=4)).replace(day=1)
+    elif period == "year":
+        period_start = current_date.replace(month=1, day=1)
+        period_end = period_start.replace(year=period_start.year + 1)
+    else:
+        period_start = current_date
+        period_end = current_date + timedelta(days=1)
+
+    def is_in_period(value: Any) -> bool:
+        try:
+            value_date = datetime.fromisoformat(str(value or "")[:10]).date()
+        except (TypeError, ValueError):
+            return False
+        return period_start <= value_date < period_end
+
+    period_orders = [
+        order for order in db.orders.find({"status": {"$ne": "Cancelled"}})
+        if is_in_period(order.get("created_at"))
+    ]
+    period_revenue = money_value(sum(money_value(order.get("total")) for order in period_orders))
+    period_expenses = [
+        row for row in db.expenses.find({}).sort("expense_date", DESCENDING)
+        if is_in_period(row.get("expense_date"))
+    ]
+    period_operating_expenses = money_value(sum(money_value(row.get("amount")) for row in period_expenses))
+    period_cashouts = [
+        row for row in db.payout_requests.find({}).sort("created_at", DESCENDING)
+        if is_in_period(row.get("paid_at") or row.get("requested_at"))
+    ]
+    completed_cashouts = [
+        row for row in period_cashouts
+        if str(row.get("status") or "").lower() == "completed"
+        and is_in_period(row.get("paid_at"))
+    ]
+    period_driver_cashouts = money_value(sum(money_value(row.get("amount")) for row in completed_cashouts))
+
+    item_totals: dict[str, dict[str, Any]] = {}
+    period_items_sold = 0
+    for order in period_orders:
+        order_id = str(order.get("_id") or "")
+        for item in db.order_items.find({"order_id": order_id}):
+            food_name = str(item.get("food_name") or "Unknown food")
+            quantity = int(item.get("qty") or 0)
+            period_items_sold += quantity
+            current = item_totals.setdefault(food_name, {"food_name": food_name, "quantity": 0, "revenue": 0.0})
+            current["quantity"] += quantity
+            current["revenue"] = money_value(current["revenue"] + money_value(item.get("subtotal")))
+    top_food_period = max(item_totals.values(), key=lambda row: row["quantity"], default={})
+
+    period_transactions: list[dict[str, Any]] = []
+    if period_orders:
+        period_transactions.append({
+            "type": "Income",
+            "description": f"ចំណូលពីការលក់ {len(period_orders)} orders",
+            "status": "Received",
+            "amount": period_revenue,
+            "occurred_at": current_date.isoformat(),
+        })
+    for expense in period_expenses:
+        period_transactions.append({
+            "type": "Expense",
+            "description": expense.get("title") or expense.get("category") or "Restaurant expense",
+            "status": "Paid",
+            "amount": money_value(expense.get("amount")),
+            "occurred_at": expense.get("expense_date") or period_start.isoformat(),
+        })
+    for cashout in period_cashouts:
+        period_transactions.append({
+            "type": "Driver Cashout",
+            "description": cashout.get("driver_name") or cashout.get("driver_email") or "Delivery staff",
+            "status": cashout.get("status") or "Pending",
+            "amount": money_value(cashout.get("amount")),
+            "occurred_at": cashout.get("paid_at") or cashout.get("requested_at") or period_start.isoformat(),
+        })
+    period_transactions.sort(key=lambda row: str(row.get("occurred_at") or ""), reverse=True)
+
+    all_completed_cashouts = money_value(sum(
+        money_value(row.get("amount"))
+        for row in db.payout_requests.find({"status": "Completed"})
+    ))
+    if all_completed_cashouts:
+        expense_by_category["Driver Cashout"] = all_completed_cashouts
+
     return {
         "success": True,
         "finance": {
             "total_revenue": total_revenue,
-            "total_expenses": total_expenses,
-            "net_profit": total_revenue - total_expenses,
+            "total_expenses": money_value(total_expenses + all_completed_cashouts),
+            "net_profit": money_value(total_revenue - total_expenses - all_completed_cashouts),
+            "period": {
+                "key": period,
+                "start_date": period_start.isoformat(),
+                "end_date": (period_end - timedelta(days=1)).isoformat(),
+                "revenue": period_revenue,
+                "orders": len(period_orders),
+                "items_sold": period_items_sold,
+                "operating_expenses": period_operating_expenses,
+                "driver_cashouts": period_driver_cashouts,
+                "total_expenses": money_value(period_operating_expenses + period_driver_cashouts),
+                "net_income": money_value(period_revenue - period_operating_expenses - period_driver_cashouts),
+                "top_food": top_food_period,
+            },
+            "period_transactions": period_transactions,
             "expense_by_category": [
                 {"category": category, "total": total}
                 for category, total in expense_by_category.items()

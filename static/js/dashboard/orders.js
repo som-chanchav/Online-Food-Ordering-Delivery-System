@@ -40,6 +40,7 @@ function filteredOrders() {
 
 function renderOrderTable() {
     const node = document.querySelector("#dashboardOrderTable");
+    if (!node) return;
     const orders = filteredOrders();
     if (!orders.length) {
         node.innerHTML = `<div class="empty">រកមិនឃើញ Order តាម filter នេះទេ។</div>`;
@@ -226,7 +227,7 @@ function wireOrdersEvents() {
         });
         renderOrderTable();
     });
-    document.querySelector("#dashboardOrderTable").addEventListener("click", (event) => {
+    document.body.addEventListener("click", (event) => {
         const viewButton = event.target.closest("button[data-view-order]");
         if (viewButton) {
             openOrderDetail(viewButton.dataset.viewOrder);

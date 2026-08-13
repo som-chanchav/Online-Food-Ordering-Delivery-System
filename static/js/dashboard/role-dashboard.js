@@ -1,3 +1,7 @@
+if (localStorage.getItem("dashboard-theme") === "dark") {
+    document.documentElement.classList.add("dark-mode");
+}
+
 const API = "/api";
 
 const state = {
@@ -2657,7 +2661,34 @@ function wireEvents() {
     });
 }
 
+function initRoleDarkMode() {
+    const header = document.querySelector(".role-header");
+    if (!header) return;
+    let actions = header.querySelector(".dashboard-header-actions");
+    if (!actions) {
+        actions = document.createElement("div");
+        actions.className = "dashboard-header-actions";
+        const pill = header.querySelector(".role-user-pill");
+        header.appendChild(actions);
+        
+        const themeBtn = document.createElement("button");
+        themeBtn.className = "dashboard-theme-toggle";
+        themeBtn.type = "button";
+        themeBtn.innerHTML = document.documentElement.classList.contains("dark-mode") ? `<i class="fas fa-sun"></i>` : `<i class="fas fa-moon"></i>`;
+        themeBtn.onclick = () => {
+            document.documentElement.classList.toggle("dark-mode");
+            const isDark = document.documentElement.classList.contains("dark-mode");
+            localStorage.setItem("dashboard-theme", isDark ? "dark" : "light");
+            themeBtn.innerHTML = isDark ? `<i class="fas fa-sun"></i>` : `<i class="fas fa-moon"></i>`;
+        };
+        actions.appendChild(themeBtn);
+        
+        if (pill) actions.appendChild(pill);
+    }
+}
+
 async function initRoleDashboard() {
+    initRoleDarkMode();
     const expectedRole = document.body.dataset.roleDashboard;
     if (!checkRoleAccess(expectedRole)) return;
     wireEvents();

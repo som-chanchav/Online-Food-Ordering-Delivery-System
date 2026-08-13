@@ -48,10 +48,11 @@
                                 <th style="padding: 16px; color: #475569; font-weight: 600;">មុខម្ហូប</th>
                                 <th style="padding: 16px; color: #475569; font-weight: 600;">សរុប</th>
                                 <th style="padding: 16px; color: #475569; font-weight: 600;">ស្ថានភាព</th>
+                                <th style="padding: 16px; color: #475569; font-weight: 600; text-align: center;">សកម្មភាព</th>
                             </tr>
                         </thead>
                         <tbody id="pendingOrdersTableBody">
-                            <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b; border-bottom: 1px solid #f1f5f9;">កំពុងទាញយកទិន្នន័យ...</td></tr>
+                            <tr><td colspan="6" style="padding: 16px; text-align: center; color: #64748b; border-bottom: 1px solid #f1f5f9;">កំពុងទាញយកទិន្នន័យ...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -77,7 +78,7 @@
                 const pendingOrders = (state.orders || []).filter(o => ['Pending', 'Confirmed', 'Preparing', 'Ready'].includes(o.status));
                 
                 if (pendingOrders.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">មិនមានការបញ្ជាទិញកំពុងរង់ចាំទេ</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" style="padding: 16px; text-align: center; color: #64748b;">មិនមានការបញ្ជាទិញកំពុងរង់ចាំទេ</td></tr>';
                     return;
                 }
                 
@@ -90,14 +91,24 @@
                         <td style="padding: 16px;">${escapeHtml(itemsStr || 'គ្មានមុខម្ហូប')}</td>
                         <td style="padding: 16px; font-weight: 600; color: #0f172a;">${money(order.total)}</td>
                         <td style="padding: 16px;"><span class="badge ${statusClass(order.status)}">${localStatusLabel(order.status)}</span></td>
+                        <td style="padding: 16px; text-align: center;">
+                            <button class="ghost-btn" style="padding: 6px 12px; font-size: 13px;" type="button" data-view-order="${escapeHtml(order.id)}">លម្អិត</button>
+                        </td>
                     </tr>
                     `;
                 }).join("");
             } catch (error) {
                 console.error(error);
-                document.getElementById("pendingOrdersTableBody").innerHTML = '<tr><td colspan="5" style="padding: 16px; text-align: center; color: #ef4444;">មានបញ្ហាក្នុងការទាញយកទិន្នន័យ</td></tr>';
+                document.getElementById("pendingOrdersTableBody").innerHTML = '<tr><td colspan="6" style="padding: 16px; text-align: center; color: #ef4444;">មានបញ្ហាក្នុងការទាញយកទិន្នន័យ</td></tr>';
             }
         });
     </script>
+    <div id="orderDetailModal" class="modal-overlay" hidden>
+        <div class="modal-card">
+            <button class="modal-close" type="button" data-close-modal>&times;</button>
+            <div id="orderDetailContent"></div>
+        </div>
+    </div>
+    <script src="/static/js/dashboard/orders.js?v=nav-fix-2"></script>
 </body>
 </html>

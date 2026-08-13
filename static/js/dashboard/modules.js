@@ -522,6 +522,51 @@ function reportPeriodLabel() {
     return state.reportPeriod === "yearly" ? "Year" : state.reportPeriod === "monthly" ? "Month" : "Date";
 }
 
+function currentReportPeriodKey() {
+    const now = new Date();
+    const year = String(now.getFullYear());
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    if (state.reportPeriod === "yearly") return year;
+    if (state.reportPeriod === "monthly") return `${year}-${month}`;
+    return `${year}-${month}-${day}`;
+}
+
+function currentReportPeriodSummary() {
+    const period = currentReportPeriodKey();
+    const row = (state.sales || []).find((item) => String(item.period || item.day || "") === period);
+    return {
+        period,
+        orders: Number(row?.orders || 0),
+        revenue: Number(row?.revenue || 0),
+        pendingOrders: Number(row?.pending_orders || 0),
+        paidOrders: Number(row?.paid_orders || 0),
+    };
+}
+
+function reportCurrentPeriodLabels() {
+    if (state.reportPeriod === "yearly") return { revenue: "ចំណូលឆ្នាំនេះ", orders: "Order ឆ្នាំនេះ" };
+    if (state.reportPeriod === "monthly") return { revenue: "ចំណូលខែនេះ", orders: "Order ខែនេះ" };
+    return { revenue: "ចំណូលថ្ងៃនេះ", orders: "Order ថ្ងៃនេះ" };
+}
+
+function animateReportCounter(node, target, formatter, duration = 650) {
+    if (!node) return;
+    const end = Number(target || 0);
+    if (!Number.isFinite(end) || end === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        node.textContent = formatter(end);
+        return;
+    }
+    const startedAt = performance.now();
+    const frame = (now) => {
+        const progress = Math.min((now - startedAt) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        node.textContent = formatter(end * eased);
+        if (progress < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+}
+
 function updateReportDownloadLinks() {
     const period = encodeURIComponent(state.reportPeriod || "daily");
     const csvLink = document.querySelector("#downloadSalesCsv");
@@ -542,7 +587,8 @@ function renderReportOverviewCards() {
     const node = document.querySelector("#reportOverviewCards");
     if (!node) return;
     const overview = state.reportOverview || {};
-    const today = overview.today || {};
+    const current = currentReportPeriodSummary();
+    const labels = reportCurrentPeriodLabels();
     const reviews = overview.reviews || {};
     const delivery = overview.delivery || {};
     const topFood = reportTopFood(overview);
@@ -550,15 +596,15 @@ function renderReportOverviewCards() {
     node.innerHTML = `
         <article class="report-kpi-card revenue">
             <i class="fas fa-sack-dollar" aria-hidden="true"></i>
-            <span>ចំណូលថ្ងៃនេះ</span>
-            <strong>${money(today.revenue)}</strong>
-            <small>${escapeHtml(today.date || "")}</small>
+            <span>${labels.revenue}</span>
+            <strong data-report-revenue>${money(0)}</strong>
+            <small>${escapeHtml(current.period)}</small>
         </article>
         <article class="report-kpi-card orders">
             <i class="fas fa-receipt" aria-hidden="true"></i>
-            <span>Order ថ្ងៃនេះ</span>
-            <strong>${numberLabel(today.orders)}</strong>
-            <small>${numberLabel(today.pending_orders)} pending · ${numberLabel(today.paid_orders)} paid</small>
+            <span>${labels.orders}</span>
+            <strong data-report-orders>${numberLabel(0)}</strong>
+            <small>${numberLabel(current.pendingOrders)} pending · ${numberLabel(current.paidOrders)} paid</small>
         </article>
         <article class="report-kpi-card food">
             <i class="fas fa-burger" aria-hidden="true"></i>
@@ -579,6 +625,8 @@ function renderReportOverviewCards() {
             <small>${numberLabel(delivery.delivered_orders)} delivered · ${numberLabel(delivery.active_orders)} active</small>
         </article>
     `;
+    animateReportCounter(node.querySelector("[data-report-revenue]"), current.revenue, (value) => money(value));
+    animateReportCounter(node.querySelector("[data-report-orders]"), current.orders, (value) => numberLabel(Math.round(value)));
 }
 
 function renderReportReviewInsight() {
@@ -752,6 +800,100 @@ function renderFinanceSummary() {
     `;
 }
 
+function financeTransactionStatusLabel(status) {
+    const labels = {
+        Pending: "កំពុងរង់ចាំ",
+        Processing: "កំពុងដំណើរការ",
+        Completed: "បានបង់រួច",
+        Paid: "បានបង់រួច",
+        Received: "បានទទួល",
+        Rejected: "បានបដិសេធ",
+    };
+    return labels[status] || status || "-";
+}
+
+function renderTodayFinanceTracking() {
+    const summaryNode = document.querySelector("#todayFinanceSummary");
+    const tableNode = document.querySelector("#todayFinanceTable");
+    if (!summaryNode || !tableNode) return;
+    const finance = state.finance || {};
+    const today = finance.period || finance.today || {};
+    const transactions = finance.period_transactions || finance.today_transactions || [];
+    const topFood = today.top_food || {};
+    const periodLabels = { today: "ថ្ងៃនេះ", week: "អាទិត្យនេះ", month: "ខែនេះ", year: "ឆ្នាំនេះ" };
+    const periodLabel = periodLabels[today.key || state.financeTrackingPeriod] || "ថ្ងៃនេះ";
+    const dateNode = document.querySelector("#todayFinanceDate");
+    if (dateNode) dateNode.textContent = today.start_date === today.end_date ? today.start_date : `${today.start_date} — ${today.end_date}`;
+    const titleNode = document.querySelector("#financeTrackingTitle");
+    if (titleNode) titleNode.innerHTML = `<i class="fas fa-calendar-day"></i> ទិន្នន័យហិរញ្ញវត្ថុ${periodLabel}`;
+
+    summaryNode.innerHTML = `
+        <div class="report-summary-card">
+            <span>ចំណូលលក់${periodLabel}</span>
+            <strong class="finance-positive">${money(today.revenue)}</strong>
+            <small>${numberLabel(today.orders)} orders</small>
+        </div>
+        <div class="report-summary-card">
+            <span>ចំណាយ${periodLabel}</span>
+            <strong class="finance-negative">${money(today.total_expenses)}</strong>
+            <small>ទូទៅ ${money(today.operating_expenses)} · អ្នកដឹក ${money(today.driver_cashouts)}</small>
+        </div>
+        <div class="report-summary-card">
+            <span>ចំណូលសុទ្ធ${periodLabel}</span>
+            <strong class="${Number(today.net_income || 0) >= 0 ? "finance-positive" : "finance-negative"}">${money(today.net_income)}</strong>
+            <small>ចំណូល ដក ចំណាយដែលបានបង់</small>
+        </div>
+        <div class="report-summary-card">
+            <span>ម្ហូបលក់ដាច់${periodLabel}</span>
+            <strong>${escapeHtml(topFood.food_name || "-")}</strong>
+            <small>${numberLabel(topFood.quantity)} ចាន · ${money(topFood.revenue)}</small>
+        </div>
+    `;
+
+    if (!transactions.length) {
+        tableNode.innerHTML = `<div class="empty">មិនទាន់មានប្រតិបត្តិការចំណូល ឬចំណាយ${periodLabel}ទេ។</div>`;
+        return;
+    }
+    tableNode.innerHTML = `
+        <table>
+            <thead><tr><th>កាលបរិច្ឆេទ</th><th>ប្រភេទ</th><th>ព័ត៌មាន</th><th>ស្ថានភាព</th><th>ចំនួនទឹកប្រាក់</th></tr></thead>
+            <tbody>
+                ${transactions.map((row) => {
+                    const isIncome = row.type === "Income";
+                    const isCompleted = ["Completed", "Paid", "Received"].includes(row.status);
+                    return `
+                        <tr>
+                            <td>${escapeHtml(formatOrderDate(row.occurred_at))}</td>
+                            <td><strong>${isIncome ? "ចំណូល" : row.type === "Driver Cashout" ? "ដកលុយអ្នកដឹក" : "ចំណាយ"}</strong></td>
+                            <td>${escapeHtml(row.description || "-")}</td>
+                            <td><span class="badge ${isCompleted ? "completed" : String(row.status || "pending").toLowerCase()}">${escapeHtml(financeTransactionStatusLabel(row.status))}</span></td>
+                            <td><strong class="${isIncome ? "finance-positive" : "finance-negative"}">${isIncome ? "+" : "-"}${money(row.amount)}</strong></td>
+                        </tr>
+                    `;
+                }).join("")}
+            </tbody>
+        </table>
+    `;
+}
+
+async function loadFinanceTrackingPeriod(period) {
+    state.financeTrackingPeriod = period || "today";
+    document.querySelectorAll("[data-finance-period]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.financePeriod === state.financeTrackingPeriod);
+        button.disabled = true;
+    });
+    try {
+        const response = await api(`/reports/finance?period=${encodeURIComponent(state.financeTrackingPeriod)}`);
+        state.finance = response.finance || null;
+        renderTodayFinanceTracking();
+        renderFinanceSummary();
+    } catch (error) {
+        toast(error.message);
+    } finally {
+        document.querySelectorAll("[data-finance-period]").forEach((button) => { button.disabled = false; });
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Init — auto-detect which module page we're on
 // ---------------------------------------------------------------------------
@@ -788,7 +930,11 @@ async function initModulePage() {
         document.querySelectorAll(".report-period-tabs button").forEach((btn) => {
             btn.classList.toggle("active", btn === button);
         });
-        loadDashboardData().then(() => { renderSalesReport(); renderBestSellingTable(); renderFinanceSummary(); });
+        loadDashboardData().then(() => { renderSalesReport(); renderBestSellingTable(); renderFinanceSummary(); renderTodayFinanceTracking(); });
+    });
+    document.querySelector("[data-finance-period-tabs]")?.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-finance-period]");
+        if (button) loadFinanceTrackingPeriod(button.dataset.financePeriod);
     });
 
     try {
@@ -804,6 +950,7 @@ async function initModulePage() {
         renderSalesReport();
         renderBestSellingTable();
         renderFinanceSummary();
+        renderTodayFinanceTracking();
     } catch (error) {
         toast(error.message);
     }

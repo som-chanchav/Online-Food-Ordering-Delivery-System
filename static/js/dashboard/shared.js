@@ -3,11 +3,15 @@
  */
 const API = "/api";
 
+if (localStorage.getItem("dashboard-theme") === "dark") {
+    document.documentElement.classList.add("dark-mode");
+}
+
 const state = {
     user: JSON.parse(localStorage.getItem("of_user") || "null"),
     categories: [], foods: [], orders: [], coupons: [], banners: [], reviews: [],
     notifications: [], expenses: [], restaurants: [], drivers: [], payoutRequests: [],
-    sales: [], bestSelling: [], finance: null, reportOverview: null, settings: null, reportPeriod: "daily",
+    sales: [], bestSelling: [], finance: null, reportOverview: null, settings: null, reportPeriod: "daily", financeTrackingPeriod: "today",
 };
 
 let dashboardRealtimeTimer = null;
@@ -207,6 +211,7 @@ const ADMIN_TO_RESTAURANT_ROUTES = {
     "/dashboard/reviews/food": "/restaurant/reviews/food",
     "/dashboard/reviews": "/restaurant/reviews",
     "/dashboard/reports": "/restaurant/reports",
+    "/dashboard/finance-tracking": "/restaurant/finance-tracking",
     "/dashboard/food-analysis": "/restaurant/food-analysis",
 };
 
@@ -226,6 +231,7 @@ const RESTAURANT_TO_ADMIN_ROUTES = {
     "/restaurant/reviews/food": "/dashboard/reviews/food",
     "/restaurant/reviews": "/dashboard/reviews",
     "/restaurant/reports": "/dashboard/reports",
+    "/restaurant/finance-tracking": "/dashboard/finance-tracking",
     "/restaurant/food-analysis": "/dashboard/food-analysis",
 };
 
@@ -318,9 +324,14 @@ const dashboardNavigation = [
     { label: "ផ្ទាំងគ្រប់គ្រង", href: "/dashboard", icon: "fa-gauge-high", paths: ["/dashboard"] },
     { label: "របាយការណ៍វិភាគមុខម្ហូប", href: "/dashboard/food-analysis", icon: "fa-chart-pie", paths: ["/dashboard/food-analysis"] },
     { label: "របាយការណ៍លក់", href: "/dashboard/reports", icon: "fa-chart-line", paths: ["/dashboard/reports"] },
+    { label: "ចំណូល និងចំណាយ", href: "/dashboard/finance-tracking", icon: "fa-scale-balanced", paths: ["/dashboard/finance-tracking"] },
     { label: "ប្រភេទអាហារ", href: "/dashboard/foods/categories", icon: "fa-tags", paths: ["/dashboard/foods/categories"] },
     { label: "ផលិតផល", href: "/dashboard/foods", icon: "fa-cube", paths: ["/dashboard/foods", "/dashboard/foods/insert", "/dashboard/foods/update"] },
     { label: "ការបញ្ជាទិញ", href: "/dashboard/orders", icon: "fa-clipboard-list", paths: ["/dashboard/orders"] },
+    { label: "ដកលុយអ្នកដឹក", href: "/dashboard/cashouts", icon: "fa-money-bill-transfer", paths: ["/dashboard/cashouts"] },
+    { label: "Delivery Failures", href: "/dashboard/delivery-failures", icon: "fa-triangle-exclamation", paths: ["/dashboard/delivery-failures"] },
+    { label: "Promo Code / Coupon", href: "/dashboard/coupons", icon: "fa-ticket", paths: ["/dashboard/coupons", "/dashboard/coupons/create", "/dashboard/coupons/update"] },
+    { label: "Banner / Slider", href: "/dashboard/banners", icon: "fa-images", paths: ["/dashboard/banners"] },
     {
         label: "គ្រប់គ្រងអតិថិជន",
         icon: "fa-users",
@@ -335,10 +346,6 @@ const dashboardNavigation = [
             { label: "Review អតិថិជន", href: "/dashboard/reviews", icon: "fa-star", paths: ["/dashboard/reviews"] }
         ]
     },
-    { label: "ដកលុយអ្នកដឹក", href: "/dashboard/cashouts", icon: "fa-money-bill-transfer", paths: ["/dashboard/cashouts"] },
-    { label: "Delivery Failures", href: "/dashboard/delivery-failures", icon: "fa-triangle-exclamation", paths: ["/dashboard/delivery-failures"] },
-    { label: "Promo Code / Coupon", href: "/dashboard/coupons", icon: "fa-ticket", paths: ["/dashboard/coupons", "/dashboard/coupons/create", "/dashboard/coupons/update"] },
-    { label: "Banner / Slider", href: "/dashboard/banners", icon: "fa-images", paths: ["/dashboard/banners"] },
     {
         label: "គ្រប់គ្រងអ្នកប្រើប្រាស់ផ្សេងៗ",
         icon: "fa-users-cog",
@@ -395,7 +402,19 @@ const restaurantNavigation = [
     { label: "ផ្ទាំងហាង", href: "/restaurant/dashboard", icon: "fa-gauge-high", paths: ["/restaurant/dashboard"] },
     { label: "គ្រប់គ្រង Menu", href: "/restaurant/menu", icon: "fa-burger", paths: ["/restaurant/menu", "/restaurant/menu/insert", "/restaurant/menu/update"] },
     { label: "ប្រភេទម្ហូប", href: "/restaurant/menu/categories", icon: "fa-tags", paths: ["/restaurant/menu/categories"] },
-    { label: "Order ចូលថ្មី", href: "/restaurant/orders", icon: "fa-clipboard-list", paths: ["/restaurant/orders"] },
+    { label: "Order ការបញ្ជាទិញ", href: "/restaurant/orders", icon: "fa-clipboard-list", paths: ["/restaurant/orders"] },
+    {
+        label: "របាយការណ៍ហាង",
+        icon: "fa-chart-line",
+        paths: [
+            "/restaurant/reports",
+            "/restaurant/food-analysis"
+        ],
+        children: [
+            { label: "របាយការណ៍លក់", href: "/restaurant/reports", icon: "fa-chart-bar", paths: ["/restaurant/reports"] },
+            { label: "របាយការណ៍វិភាគមុខម្ហូប", href: "/restaurant/food-analysis", icon: "fa-chart-pie", paths: ["/restaurant/food-analysis"] }
+        ]
+    },
     {
         label: "គ្រប់គ្រងអតិថិជន",
         icon: "fa-users",
@@ -430,6 +449,7 @@ const restaurantNavigation = [
         ],
     },
     { label: "បង្កើតរបាយការណ៍", href: "/restaurant/reports", icon: "fa-chart-line", paths: ["/restaurant/reports"] },
+    { label: "ចំណូល និងចំណាយ", href: "/restaurant/finance-tracking", icon: "fa-scale-balanced", paths: ["/restaurant/finance-tracking"] },
     { label: "វិភាគមុខម្ហូប", href: "/restaurant/food-analysis", icon: "fa-chart-pie", paths: ["/restaurant/food-analysis"] },
     { label: "មើលគេហទំព័រ", href: "/", icon: "fa-house" },
     { label: "ចាកចេញ", href: "#", icon: "fa-right-from-bracket", action: "logout" },
@@ -451,13 +471,13 @@ function isRestaurantModulePath() {
         "/restaurant/coupons",
         "/restaurant/reviews",
         "/restaurant/reports",
+        "/restaurant/finance-tracking",
         "/restaurant/food-analysis",
     ].some((modulePath) => path === modulePath || path.startsWith(`${modulePath}/`));
 }
 
 function isRestaurantDashboardContext() {
-    if (dashboardUserRole() === "admin") return false;
-    return dashboardUserRole() === "restaurant" || isRestaurantModulePath();
+    return isRestaurantModulePath() || dashboardUserRole() === "restaurant";
 }
 
 function dashboardNavigationForUser() {
@@ -1131,6 +1151,19 @@ function renderDashboardNotificationBell() {
         actions.className = "dashboard-header-actions";
         const pill = header.querySelector(".role-user-pill");
         header.appendChild(actions);
+        
+        const themeBtn = document.createElement("button");
+        themeBtn.className = "dashboard-theme-toggle";
+        themeBtn.type = "button";
+        themeBtn.innerHTML = document.documentElement.classList.contains("dark-mode") ? `<i class="fas fa-sun"></i>` : `<i class="fas fa-moon"></i>`;
+        themeBtn.onclick = () => {
+            document.documentElement.classList.toggle("dark-mode");
+            const isDark = document.documentElement.classList.contains("dark-mode");
+            localStorage.setItem("dashboard-theme", isDark ? "dark" : "light");
+            themeBtn.innerHTML = isDark ? `<i class="fas fa-sun"></i>` : `<i class="fas fa-moon"></i>`;
+        };
+        actions.appendChild(themeBtn);
+        
         if (pill) actions.appendChild(pill);
     }
 
@@ -1270,7 +1303,7 @@ async function loadDashboardData() {
         api("/drivers").catch(() => ({ drivers: [] })),
         api(`/reports/sales?period=${state.reportPeriod}`).catch(() => ({ sales: [] })),
         api("/reports/best-selling").catch(() => ({ best_selling: [] })),
-        api("/reports/finance").catch(() => ({ finance: null })),
+        api(`/reports/finance?period=${encodeURIComponent(state.financeTrackingPeriod || "today")}`).catch(() => ({ finance: null })),
         api("/reports/overview").catch(() => ({ overview: null })),
         api("/settings/public").catch(() => ({ settings: null })),
         ["admin", "restaurant", "restaurant owner"].includes(dashboardUserRole())

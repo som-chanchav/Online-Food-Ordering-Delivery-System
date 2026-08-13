@@ -165,6 +165,8 @@ li {
     border-right: 1px solid #e5e7eb;
     background: #fff;
     box-shadow: 12px 0 30px rgba(32, 49, 68, 0.08);
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 .role-brand {
@@ -1842,6 +1844,49 @@ li {
 /* Fix extra padding inherited from .role-nav span */
 .nav-group-header span {
     padding: 0 !important;
+}
+
+/* Dark mode follows the dashboard-wide theme convention. Media and the theme
+   control are inverted back so their original colors remain recognizable. */
+html.dark-mode {
+    background: #ffffff;
+    filter: invert(1) hue-rotate(180deg);
+}
+
+html.dark-mode img,
+html.dark-mode video,
+html.dark-mode iframe,
+html.dark-mode dotlottie-wc,
+html.dark-mode .dashboard-theme-toggle {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+.dashboard-theme-toggle {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    padding: 0;
+    color: #64748b;
+    background: transparent;
+    font-size: 20px;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.dashboard-theme-toggle:hover {
+    color: #0f172a;
+    background: #f1f5f9;
+}
+
+.dashboard-theme-toggle:focus-visible {
+    border-color: #e9151f;
+    outline: 3px solid rgba(233, 21, 31, 0.28);
+    outline-offset: 2px;
 }
 
 

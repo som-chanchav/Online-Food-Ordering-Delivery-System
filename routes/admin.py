@@ -290,6 +290,16 @@ def dashboard_reports():
     return dashboard_page("reports.html")
 
 
+@router.get("/dashboard/finance-tracking", response_class=HTMLResponse)
+def dashboard_finance_tracking():
+    return dashboard_page("finance-tracking.html")
+
+
+@router.get("/restaurant/finance-tracking", response_class=HTMLResponse)
+def restaurant_finance_tracking():
+    return dashboard_page("finance-tracking.html")
+
+
 @router.get("/dashboard/food-analysis", response_class=HTMLResponse)
 def dashboard_food_analysis():
     return dashboard_page("food-analysis.html")
